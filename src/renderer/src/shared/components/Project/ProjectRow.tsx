@@ -8,6 +8,7 @@ import { useUiStore } from "@renderer/store/ui.store";
 import type { ProjectViewProps } from "./Project";
 import { getProjectDeleteConfirm } from "./deleteConfirm";
 import { ProjectActions } from "./ProjectActions";
+import { ProjectActivity } from "./ProjectActivity";
 import {
   FolderChip,
   GitLine,
@@ -42,6 +43,7 @@ const ProjectRowView: FC<ProjectViewProps> = ({
             onFavorite={toggleFavorite}
             itemId={item.id}
           />
+          <ProjectActivity projectId={item.id} />
           {folder && <FolderChip folder={folder} />}
           {item.description && (
             <span className="project-row__description" title={item.description}>

@@ -37,6 +37,7 @@ export type AppState = {
   projects: Project[];
   folders: Folder[];
   health: ProjectsHealth;
+  activity: ProjectActivity;
   /** Когда статусы проверялись полностью */
   checkedAt: string | null;
   window: WindowInfo;
@@ -99,6 +100,10 @@ export type ProjectHealth = {
 };
 
 export type ProjectsHealth = Record<Project["id"], ProjectHealth>;
+export type ProjectActivity = Record<
+  Project["id"],
+  { ide: boolean; process: boolean }
+>;
 
 /** Найденная при импорте папка проекта */
 export type ScanCandidate = {
@@ -248,6 +253,7 @@ export interface ElectronApi {
     refreshStatus: (force?: boolean) => Promise<void>;
     onChanged: (callback: (projects: Project[]) => void) => () => void;
     onHealth: (callback: (health: ProjectsHealth) => void) => () => void;
+    onActivity: (callback: (activity: ProjectActivity) => void) => () => void;
     onCheckedAt: (callback: (checkedAt: string) => void) => () => void;
   };
 

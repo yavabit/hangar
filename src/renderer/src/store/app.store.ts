@@ -7,6 +7,7 @@ import {
 } from "@schemas/store.schema";
 import type {
   ProjectsHealth,
+  ProjectActivity,
   UpdateStatus,
   WindowInfo,
 } from "@common/api/api.types";
@@ -20,6 +21,7 @@ export type AppStore = {
   folders: Folder[];
   /** Есть ли папка на диске и состояние git. Приходит из main, не сохраняется */
   health: ProjectsHealth;
+  activity: ProjectActivity;
   /** Когда статусы проверялись полностью */
   checkedAt: string | null;
   window: WindowInfo;
@@ -38,6 +40,7 @@ export type AppStore = {
   removeProject: (id: string) => void;
 
   setHealth: (health: ProjectsHealth) => void;
+  setActivity: (activity: ProjectActivity) => void;
   setCheckedAt: (checkedAt: string) => void;
   setUpdate: (update: UpdateStatus) => void;
 
@@ -64,6 +67,7 @@ export const useAppStore = create<AppStore>((set) => ({
   projects: [],
   folders: [],
   health: {},
+  activity: {},
   checkedAt: null,
   window: { platform: "win32", mica: false },
   version: "",
@@ -82,6 +86,7 @@ export const useAppStore = create<AppStore>((set) => ({
         projects: state.projects,
         folders: state.folders,
         health: state.health,
+        activity: state.activity ?? {},
         checkedAt: state.checkedAt,
         window: state.window,
         version: state.version,
@@ -130,6 +135,8 @@ export const useAppStore = create<AppStore>((set) => ({
   setHealth: (health) => {
     set({ health });
   },
+
+  setActivity: (activity) => set({ activity }),
 
   setCheckedAt: (checkedAt) => {
     set({ checkedAt });

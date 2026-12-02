@@ -37,6 +37,7 @@ export const projectsApi: ProjectsApi = {
   onChanged: (callback) => window.api.projects.onChanged(callback),
 
   onHealth: (callback) => window.api.projects.onHealth(callback),
+  onActivity: (callback) => window.api.projects.onActivity(callback),
 
   onCheckedAt: (callback) => window.api.projects.onCheckedAt(callback),
 };

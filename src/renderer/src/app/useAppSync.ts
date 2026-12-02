@@ -12,6 +12,7 @@ export const useAppSync = (): void => {
   const setProjects = useAppStore((s) => s.setProjects);
   const setFolders = useAppStore((s) => s.setFolders);
   const setHealth = useAppStore((s) => s.setHealth);
+  const setActivity = useAppStore((s) => s.setActivity);
   const setCheckedAt = useAppStore((s) => s.setCheckedAt);
   const setUpdate = useAppStore((s) => s.setUpdate);
 
@@ -24,12 +25,22 @@ export const useAppSync = (): void => {
       window.api.projects.onChanged(setProjects),
       window.api.folders.onChanged(setFolders),
       window.api.projects.onHealth(setHealth),
+      ...(typeof window.api.projects.onActivity === "function"
+        ? [window.api.projects.onActivity(setActivity)]
+        : []),
       window.api.projects.onCheckedAt(setCheckedAt),
       window.api.updates.onStatus(setUpdate),
     ];
 
     return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
-  }, [setProjects, setFolders, setHealth, setCheckedAt, setUpdate]);
+  }, [
+    setProjects,
+    setFolders,
+    setHealth,
+    setActivity,
+    setCheckedAt,
+    setUpdate,
+  ]);
 
   useEffect(() => {
     if (!hydrated) {

@@ -19,6 +19,7 @@ import { registerScriptsIpc } from "./ipc/scripts.ipc";
 import { store, validateStore } from "./storage/store";
 import { SettingsStorage } from "./storage/settings.storage";
 import { StatusService } from "./services/status.service";
+import { ActivityService } from "./services/projectActivity.service";
 import { UpdateService } from "./services/update.service";
 import { applyAutostart, wasOpenedAtLogin } from "./autostart";
 import { applyGlobalHotkey } from "./hotkey";
@@ -117,6 +118,10 @@ if (!app.requestSingleInstanceLock()) {
     StatusService.onUpdate((health) =>
       sendToRenderer("projects:health", health),
     );
+    ActivityService.onUpdate((activity) =>
+      sendToRenderer("projects:activity", activity),
+    );
+    ActivityService.start(() => !!getMainWindow()?.isFocused());
     StatusService.onChecked((checkedAt) =>
       sendToRenderer("projects:checkedAt", checkedAt),
     );
@@ -125,7 +130,10 @@ if (!app.requestSingleInstanceLock()) {
       "did-finish-load",
       () => void StatusService.refresh("force"),
     );
-    mainWindow.on("focus", () => void StatusService.onWindowFocus());
+    mainWindow.on("focus", () => {
+      void StatusService.onWindowFocus();
+      void ActivityService.refresh();
+    });
     StatusService.applySchedule(() => !!getMainWindow()?.isVisible());
 
     app.on("activate", function () {

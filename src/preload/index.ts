@@ -50,6 +50,7 @@ const api: ElectronApi = {
       ipcRenderer.invoke("projects:refreshStatus", force),
     onChanged: (callback) => subscribe("projects:changed", callback),
     onHealth: (callback) => subscribe("projects:health", callback),
+    onActivity: (callback) => subscribe("projects:activity", callback),
     onCheckedAt: (callback) => subscribe("projects:checkedAt", callback),
   },
   git: {

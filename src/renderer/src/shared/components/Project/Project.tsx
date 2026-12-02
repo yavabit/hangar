@@ -9,6 +9,7 @@ import { StackAvatar } from "@renderer/shared/components/StackAvatar/StackAvatar
 import { useProjects } from "@renderer/shared/hooks/useProjects";
 import { useUiStore } from "@renderer/store/ui.store";
 import { ProjectActions } from "./ProjectActions";
+import { ProjectActivity } from "./ProjectActivity";
 import {
   FolderChip,
   GitLine,
@@ -71,6 +72,7 @@ const ProjectCard: FC<ProjectViewProps> = ({
               onFavorite={toggleFavorite}
               itemId={item.id}
             />
+            <ProjectActivity projectId={item.id} />
           </div>
           <div className="project-card__meta">
             {health ? (
