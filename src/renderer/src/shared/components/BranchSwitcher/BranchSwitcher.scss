@@ -1,64 +1,66 @@
 .branch-switcher {
-	display: inline-flex;
-	align-items: center;
-	gap: 5px;
-	flex-shrink: 1;
-	min-width: 0;
-	max-width: 150px;
-	height: 22px;
-	padding: 0 7px;
-	border-radius: 6px;
-	font-family: var(--font-mono);
-	font-size: 12px;
-	color: var(--text-muted);
-	background: var(--chip-bg);
-	cursor: pointer;
-	transition: background-color 0.15s ease, color 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 150px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--chip-bg);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 
-	&:hover {
-		color: var(--accent);
-		background: var(--accent-soft);
-	}
+  &:hover {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
 
-	&__name {
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
+  &__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
-	&__arrow {
-		flex-shrink: 0;
-		opacity: 0.7;
-	}
+  &__arrow {
+    flex-shrink: 0;
+    opacity: 0.7;
+  }
 
-	&__spin {
-		animation: branch-spin 0.8s linear infinite;
-	}
+  &__spin {
+    animation: branch-spin 0.8s linear infinite;
+  }
 
-	&__no-icon {
-		display: inline-block;
-		width: 14px;
-	}
+  &__no-icon {
+    display: inline-block;
+    width: 14px;
+  }
 
-	&__menu {
-		max-height: 320px;
-		overflow-y: auto;
-	}
+  &__menu {
+    max-height: 320px;
+    overflow-y: auto;
+  }
 }
 
 @keyframes branch-spin {
-	to {
-		transform: rotate(360deg);
-	}
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* Под тултипом отдельный элемент: сам переключатель принадлежит выпадающему списку */
 .branch-switcher__body {
-	display: inline-flex;
-	align-items: center;
-	gap: 5px;
-	flex: 1;
-	min-width: 0;
-	height: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
 }

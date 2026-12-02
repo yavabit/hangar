@@ -8,60 +8,63 @@ import { getSplashRemainingTime, hideSplash } from "./splash";
 import { useAppSync } from "./useAppSync";
 
 function App(): React.JSX.Element | null {
-	const load = useAppStore((s) => s.load);
-	const hydrated = useAppStore((s) => s.hydrated);
-	const loadError = useAppStore((s) => s.loadError);
+  const load = useAppStore((s) => s.load);
+  const hydrated = useAppStore((s) => s.hydrated);
+  const loadError = useAppStore((s) => s.loadError);
 
-	const [splashDone, setSplashDone] = useState(false);
+  const [splashDone, setSplashDone] = useState(false);
 
-	useAppSync();
+  useAppSync();
 
-	useEffect(() => {
-		if (!hydrated && !loadError) {
-			return;
-		}
+  useEffect(() => {
+    if (!hydrated && !loadError) {
+      return;
+    }
 
-		const timer = setTimeout(() => {
-			hideSplash();
-			setSplashDone(true);
-		}, loadError ? 0 : getSplashRemainingTime());
+    const timer = setTimeout(
+      () => {
+        hideSplash();
+        setSplashDone(true);
+      },
+      loadError ? 0 : getSplashRemainingTime(),
+    );
 
-		return () => clearTimeout(timer);
-	}, [hydrated, loadError]);
+    return () => clearTimeout(timer);
+  }, [hydrated, loadError]);
 
-	if (loadError && !hydrated) {
-		return (
-			<Result
-				status="error"
-				title="Не удалось загрузить данные"
-				subTitle={loadError}
-				extra={
-					<Button type="primary" onClick={() => void load()}>
-						Повторить
-					</Button>
-				}
-			/>
-		);
-	}
+  if (loadError && !hydrated) {
+    return (
+      <Result
+        status="error"
+        title="Не удалось загрузить данные"
+        subTitle={loadError}
+        extra={
+          <Button type="primary" onClick={() => void load()}>
+            Повторить
+          </Button>
+        }
+      />
+    );
+  }
 
-	if (!hydrated) {
-		return null;
-	}
+  if (!hydrated) {
+    return null;
+  }
 
-	return (
-		<>
-			<div className="app-backdrop" />
-			<StyleWarmup />
-			<motion.div
-				className="app"
-				initial={{ y: 12 }}
-				animate={splashDone ? { y: 0 } : undefined}
-				transition={{ duration: 0.45, ease: [0.25, 0.1, 0.25, 1] }}
-			>
-				<Router />
-			</motion.div>
-		</>
-	);
+  return (
+    <>
+      <div className="app-backdrop" />
+      <StyleWarmup />
+      <motion.div
+        className="app"
+        initial={{ y: 12 }}
+        animate={splashDone ? { y: 0 } : undefined}
+        transition={{ duration: 0.45, ease: [0.25, 0.1, 0.25, 1] }}
+      >
+        <Router />
+      </motion.div>
+    </>
+  );
 }
 
 export default App;

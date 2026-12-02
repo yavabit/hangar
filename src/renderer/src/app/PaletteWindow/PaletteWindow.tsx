@@ -10,36 +10,40 @@ import "./PaletteWindow.scss";
  * После скрытия содержимое сбрасывается, чтобы следующий показ не перерисовывал окно.
  */
 export const PaletteWindow: FC = () => {
-	const hydrated = useAppStore((s) => s.hydrated);
-	const [session, setSession] = useState(0);
+  const hydrated = useAppStore((s) => s.hydrated);
+  const [session, setSession] = useState(0);
 
-	useAppSync();
+  useAppSync();
 
-	useEffect(() => window.api.app.onPaletteHidden(() => setSession((value) => value + 1)), []);
+  useEffect(
+    () =>
+      window.api.app.onPaletteHidden(() => setSession((value) => value + 1)),
+    [],
+  );
 
-	const hide = (): void => {
-		void window.api.app.hidePalette();
-	};
+  const hide = (): void => {
+    void window.api.app.hidePalette();
+  };
 
-	return (
-		<div
-			className="palette-window"
-			onMouseDown={(e) => {
-				if (e.target === e.currentTarget) {
-					hide();
-				}
-			}}
-		>
-			<div className="palette-window__panel">
-				{hydrated && (
-					<PaletteView
-						key={session}
-						standalone
-						onNavigate={(route) => void window.api.app.openInMain(route)}
-						onClose={hide}
-					/>
-				)}
-			</div>
-		</div>
-	);
+  return (
+    <div
+      className="palette-window"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) {
+          hide();
+        }
+      }}
+    >
+      <div className="palette-window__panel">
+        {hydrated && (
+          <PaletteView
+            key={session}
+            standalone
+            onNavigate={(route) => void window.api.app.openInMain(route)}
+            onClose={hide}
+          />
+        )}
+      </div>
+    </div>
+  );
 };

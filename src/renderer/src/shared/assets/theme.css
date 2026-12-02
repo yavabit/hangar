@@ -4,8 +4,8 @@
 */
 
 :root {
-  --font-sans: 'Geist Variable', 'Segoe UI', system-ui, sans-serif;
-  --font-mono: 'Geist Mono Variable', 'Cascadia Code', Consolas, monospace;
+  --font-sans: "Geist Variable", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", "Cascadia Code", Consolas, monospace;
 
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -17,7 +17,7 @@
 }
 
 :root,
-:root[data-theme='light'] {
+:root[data-theme="light"] {
   color-scheme: light;
 
   --bg-base: #eceff4;
@@ -30,7 +30,8 @@
   --glass-bg-strong: rgba(250, 251, 253, 0.9);
   --glass-bg-hover: rgba(255, 255, 255, 0.74);
   --glass-border: rgba(255, 255, 255, 0.8);
-  --glass-shadow: 0 1px 1px rgba(15, 23, 42, 0.04), 0 16px 36px -20px rgba(30, 41, 82, 0.38);
+  --glass-shadow:
+    0 1px 1px rgba(15, 23, 42, 0.04), 0 16px 36px -20px rgba(30, 41, 82, 0.38);
   --shadow-pop: 0 28px 64px -24px rgba(30, 41, 82, 0.5);
 
   --text: #141821;
@@ -58,7 +59,7 @@
   --ahead-soft: rgba(109, 40, 217, 0.1);
 }
 
-:root[data-theme='dark'] {
+:root[data-theme="dark"] {
   color-scheme: dark;
 
   --bg-base: #0c0e15;
@@ -71,7 +72,9 @@
   --glass-bg-strong: rgba(30, 33, 45, 0.86);
   --glass-bg-hover: rgba(255, 255, 255, 0.085);
   --glass-border: rgba(255, 255, 255, 0.11);
-  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 40px -22px rgba(0, 0, 0, 0.75);
+  --glass-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 18px 40px -22px rgba(0, 0, 0, 0.75);
   --shadow-pop: 0 30px 70px -20px rgba(0, 0, 0, 0.8);
 
   --text: #ecedef;
@@ -100,11 +103,11 @@
 }
 
 /* Mica: фон окна полупрозрачный, сквозь него виден рабочий стол */
-:root.has-mica[data-theme='light'] {
+:root.has-mica[data-theme="light"] {
   --bg-base: rgba(236, 239, 244, 0.6);
 }
 
-:root.has-mica[data-theme='dark'] {
+:root.has-mica[data-theme="dark"] {
   --bg-base: rgba(12, 14, 21, 0.58);
 }
 
@@ -193,7 +196,12 @@ code {
 .skeleton {
   display: inline-block;
   border-radius: 6px;
-  background: linear-gradient(90deg, var(--chip-bg) 0%, var(--hover) 40%, var(--chip-bg) 80%);
+  background: linear-gradient(
+    90deg,
+    var(--chip-bg) 0%,
+    var(--hover) 40%,
+    var(--chip-bg) 80%
+  );
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.4s ease-in-out infinite;
 }
@@ -287,10 +295,10 @@ code {
 }
 
 /* Цвет папки для текста и значков. На светлом фоне яркие цвета затемняем, чтобы читались */
-[style*='--folder-color'] {
+[style*="--folder-color"] {
   --folder-ink: var(--folder-color);
 }
 
-:root[data-theme='light'] [style*='--folder-color'] {
+:root[data-theme="light"] [style*="--folder-color"] {
   --folder-ink: color-mix(in srgb, var(--folder-color) 72%, #000);
 }

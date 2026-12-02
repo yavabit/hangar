@@ -3,39 +3,40 @@ import type { ElectronApi } from "@common/api/api.types";
 type ProjectsApi = ElectronApi["projects"];
 
 export const projectsApi: ProjectsApi = {
-	getAll: () => window.api.projects.getAll(),
+  getAll: () => window.api.projects.getAll(),
 
-	add: (project) => window.api.projects.add(project),
+  add: (project) => window.api.projects.add(project),
 
-	addMany: (projects) => window.api.projects.addMany(projects),
+  addMany: (projects) => window.api.projects.addMany(projects),
 
-	import: (items, options) => window.api.projects.import(items, options),
+  import: (items, options) => window.api.projects.import(items, options),
 
-	remove: (id) => window.api.projects.remove(id),
+  remove: (id) => window.api.projects.remove(id),
 
-	update: (id, data) => window.api.projects.update(id, data),
+  update: (id, data) => window.api.projects.update(id, data),
 
-	openFolder: (id) => window.api.projects.openFolder(id),
+  openFolder: (id) => window.api.projects.openFolder(id),
 
-	openInIde: (id) => window.api.projects.openInIde(id),
+  openInIde: (id) => window.api.projects.openInIde(id),
 
-	openTerminal: (id) => window.api.projects.openTerminal(id),
+  openTerminal: (id) => window.api.projects.openTerminal(id),
 
-	getNpmScripts: (id) => window.api.projects.getNpmScripts(id),
+  getNpmScripts: (id) => window.api.projects.getNpmScripts(id),
 
-	runCommand: (id, command, shell) => window.api.projects.runCommand(id, command, shell),
+  runCommand: (id, command, shell) =>
+    window.api.projects.runCommand(id, command, shell),
 
-	inspectPath: (projectPath) => window.api.projects.inspectPath(projectPath),
+  inspectPath: (projectPath) => window.api.projects.inspectPath(projectPath),
 
-	scan: (rootPath, depth) => window.api.projects.scan(rootPath, depth),
+  scan: (rootPath, depth) => window.api.projects.scan(rootPath, depth),
 
-	applyAlias: (aliasId) => window.api.projects.applyAlias(aliasId),
+  applyAlias: (aliasId) => window.api.projects.applyAlias(aliasId),
 
-	refreshStatus: (force) => window.api.projects.refreshStatus(force),
+  refreshStatus: (force) => window.api.projects.refreshStatus(force),
 
-	onChanged: (callback) => window.api.projects.onChanged(callback),
+  onChanged: (callback) => window.api.projects.onChanged(callback),
 
-	onHealth: (callback) => window.api.projects.onHealth(callback),
+  onHealth: (callback) => window.api.projects.onHealth(callback),
 
-	onCheckedAt: (callback) => window.api.projects.onCheckedAt(callback),
+  onCheckedAt: (callback) => window.api.projects.onCheckedAt(callback),
 };

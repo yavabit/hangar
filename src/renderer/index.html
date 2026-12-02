@@ -45,10 +45,23 @@
         justify-content: center;
         gap: 14px;
         background:
-          radial-gradient(55% 45% at 55% -8%, var(--splash-glow-1), transparent 72%),
-          radial-gradient(38% 40% at 100% 18%, var(--splash-glow-2), transparent 70%),
+          radial-gradient(
+            55% 45% at 55% -8%,
+            var(--splash-glow-1),
+            transparent 72%
+          ),
+          radial-gradient(
+            38% 40% at 100% 18%,
+            var(--splash-glow-2),
+            transparent 70%
+          ),
           var(--splash-bg);
-        font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+        font-family:
+          "Segoe UI",
+          -apple-system,
+          BlinkMacSystemFont,
+          system-ui,
+          sans-serif;
         -webkit-app-region: drag;
         transition:
           opacity 0.45s ease,
@@ -96,7 +109,7 @@
       }
 
       .splash__progress::after {
-        content: '';
+        content: "";
         position: absolute;
         top: 0;
         bottom: 0;

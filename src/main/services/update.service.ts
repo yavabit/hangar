@@ -23,8 +23,8 @@ let checkTimer: NodeJS.Timeout | undefined;
 const listeners = new Set<Listener>();
 
 const errorText = (error: unknown): string => {
-	const text = error instanceof Error ? error.message : String(error);
-	return text.split("\n")[0].slice(0, 200);
+  const text = error instanceof Error ? error.message : String(error);
+  return text.split("\n")[0].slice(0, 200);
 };
 
 /**
@@ -33,121 +33,130 @@ const errorText = (error: unknown): string => {
  * по кнопке «Перезапустить» или при выходе из приложения
  */
 export class UpdateService {
-	static init(): void {
-		if (!app.isPackaged) {
-			state = { state: "disabled" };
-			return;
-		}
+  static init(): void {
+    if (!app.isPackaged) {
+      state = { state: "disabled" };
+      return;
+    }
 
-		autoUpdater.autoDownload = false;
-		autoUpdater.autoInstallOnAppQuit = CAN_INSTALL;
-		autoUpdater.logger = null;
+    autoUpdater.autoDownload = false;
+    autoUpdater.autoInstallOnAppQuit = CAN_INSTALL;
+    autoUpdater.logger = null;
 
-		autoUpdater.on("checking-for-update", () => this.set({ state: "checking" }));
+    autoUpdater.on("checking-for-update", () =>
+      this.set({ state: "checking" }),
+    );
 
-		autoUpdater.on("update-not-available", () => {
-			checkedAt = new Date().toISOString();
-			this.set({ state: "latest" });
-		});
+    autoUpdater.on("update-not-available", () => {
+      checkedAt = new Date().toISOString();
+      this.set({ state: "latest" });
+    });
 
-		autoUpdater.on("update-available", (info) => {
-			checkedAt = new Date().toISOString();
-			this.set({ state: "available", version: info.version });
-			if (CAN_INSTALL && SettingsStorage.get().updates.autoDownload) {
-				void this.download();
-			}
-		});
+    autoUpdater.on("update-available", (info) => {
+      checkedAt = new Date().toISOString();
+      this.set({ state: "available", version: info.version });
+      if (CAN_INSTALL && SettingsStorage.get().updates.autoDownload) {
+        void this.download();
+      }
+    });
 
-		autoUpdater.on("download-progress", (progress) => {
-			const percent = Math.floor(progress.percent);
-			if (state.state === "downloading" && state.percent !== percent) {
-				this.set({ ...state, percent });
-			}
-		});
+    autoUpdater.on("download-progress", (progress) => {
+      const percent = Math.floor(progress.percent);
+      if (state.state === "downloading" && state.percent !== percent) {
+        this.set({ ...state, percent });
+      }
+    });
 
-		autoUpdater.on("update-downloaded", (info) => this.set({ state: "ready", version: info.version }));
+    autoUpdater.on("update-downloaded", (info) =>
+      this.set({ state: "ready", version: info.version }),
+    );
 
-		autoUpdater.on("error", (error) => this.set({ state: "error", message: errorText(error) }));
+    autoUpdater.on("error", (error) =>
+      this.set({ state: "error", message: errorText(error) }),
+    );
 
-		this.applySettings();
-	}
+    this.applySettings();
+  }
 
-	static getStatus(): UpdateStatus {
-		const version = "version" in state ? state.version : null;
-		return {
-			...state,
-			checkedAt,
-			canInstall: CAN_INSTALL,
-			// /releases/latest не показывает pre-release, а пока выходят только альфы — ведём на список релизов
-			releaseUrl: version ? `${RELEASES_URL}/tag/v${version}` : RELEASES_URL,
-		};
-	}
+  static getStatus(): UpdateStatus {
+    const version = "version" in state ? state.version : null;
+    return {
+      ...state,
+      checkedAt,
+      canInstall: CAN_INSTALL,
+      // /releases/latest не показывает pre-release, а пока выходят только альфы — ведём на список релизов
+      releaseUrl: version ? `${RELEASES_URL}/tag/v${version}` : RELEASES_URL,
+    };
+  }
 
-	static onStatus(listener: Listener): void {
-		listeners.add(listener);
-	}
+  static onStatus(listener: Listener): void {
+    listeners.add(listener);
+  }
 
-	/**
-	 * Ранние версии и проверка при запуске и по таймеру. Автопроверка выключается в настройках,
-	 * проверка по кнопке работает всегда
-	 */
-	static applySettings(): void {
-		clearTimeout(firstCheckTimer);
-		clearInterval(checkTimer);
+  /**
+   * Ранние версии и проверка при запуске и по таймеру. Автопроверка выключается в настройках,
+   * проверка по кнопке работает всегда
+   */
+  static applySettings(): void {
+    clearTimeout(firstCheckTimer);
+    clearInterval(checkTimer);
 
-		if (state.state === "disabled") {
-			return;
-		}
+    if (state.state === "disabled") {
+      return;
+    }
 
-		const settings = SettingsStorage.get().updates;
-		// Альфа-версии всегда смотрят и на pre-release: стабильного релиза новее может ещё не быть
-		autoUpdater.allowPrerelease = isPrereleaseVersion(app.getVersion()) || settings.prerelease;
+    const settings = SettingsStorage.get().updates;
+    // Альфа-версии всегда смотрят и на pre-release: стабильного релиза новее может ещё не быть
+    autoUpdater.allowPrerelease =
+      isPrereleaseVersion(app.getVersion()) || settings.prerelease;
 
-		if (!settings.autoCheck) {
-			return;
-		}
+    if (!settings.autoCheck) {
+      return;
+    }
 
-		firstCheckTimer = setTimeout(() => void this.check(), FIRST_CHECK_DELAY_MS);
-		checkTimer = setInterval(() => void this.check(), CHECK_INTERVAL_MS);
-	}
+    firstCheckTimer = setTimeout(() => void this.check(), FIRST_CHECK_DELAY_MS);
+    checkTimer = setInterval(() => void this.check(), CHECK_INTERVAL_MS);
+  }
 
-	static async check(): Promise<void> {
-		if (["disabled", "checking", "downloading", "ready"].includes(state.state)) {
-			return;
-		}
+  static async check(): Promise<void> {
+    if (
+      ["disabled", "checking", "downloading", "ready"].includes(state.state)
+    ) {
+      return;
+    }
 
-		try {
-			await autoUpdater.checkForUpdates();
-		} catch {
-			// Статус уже обновлён событием error
-		}
-	}
+    try {
+      await autoUpdater.checkForUpdates();
+    } catch {
+      // Статус уже обновлён событием error
+    }
+  }
 
-	static async download(): Promise<void> {
-		if (!CAN_INSTALL || state.state !== "available") {
-			return;
-		}
+  static async download(): Promise<void> {
+    if (!CAN_INSTALL || state.state !== "available") {
+      return;
+    }
 
-		this.set({ state: "downloading", version: state.version, percent: 0 });
-		try {
-			await autoUpdater.downloadUpdate();
-		} catch {
-			// Статус уже обновлён событием error
-		}
-	}
+    this.set({ state: "downloading", version: state.version, percent: 0 });
+    try {
+      await autoUpdater.downloadUpdate();
+    } catch {
+      // Статус уже обновлён событием error
+    }
+  }
 
-	static install(): void {
-		if (state.state !== "ready") {
-			return;
-		}
+  static install(): void {
+    if (state.state !== "ready") {
+      return;
+    }
 
-		setQuitting();
-		autoUpdater.quitAndInstall(true, true);
-	}
+    setQuitting();
+    autoUpdater.quitAndInstall(true, true);
+  }
 
-	private static set(next: UpdateState): void {
-		state = next;
-		const status = this.getStatus();
-		listeners.forEach((listener) => listener(status));
-	}
+  private static set(next: UpdateState): void {
+    state = next;
+    const status = this.getStatus();
+    listeners.forEach((listener) => listener(status));
+  }
 }

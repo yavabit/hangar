@@ -1,119 +1,148 @@
-import { app, BrowserWindow, dialog, globalShortcut, nativeTheme, session } from 'electron'
-import { electronApp, optimizer } from '@electron-toolkit/utils'
-import { registerSettingsIpc } from './ipc/settings.ipc'
-import { registerProjectsIpc } from './ipc/projects.ipc'
-import { registerFileSystemIpc } from './ipc/file-system.ipc'
-import { registerAppIpc } from './ipc/app.ipc'
-import { registerFoldersIpc } from './ipc/folders.ipc'
-import { registerGitIpc } from './ipc/git.ipc'
-import { registerDevIpc } from './ipc/dev.ipc'
-import { registerUpdateIpc } from './ipc/update.ipc'
-import { store, validateStore } from './storage/store'
-import { SettingsStorage } from './storage/settings.storage'
-import { StatusService } from './services/status.service'
-import { UpdateService } from './services/update.service'
-import { applyAutostart, wasOpenedAtLogin } from './autostart'
-import { applyGlobalHotkey } from './hotkey'
-import { createTray, notifyAboutUpdate, rebuildTrayMenu, showTrayHintOnce } from './tray'
-import { createMainWindow, getMainWindow, sendToRenderer, setQuitting, showMainWindow } from './window'
-import { createPaletteWindow } from './palette'
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  globalShortcut,
+  nativeTheme,
+  session,
+} from "electron";
+import { electronApp, optimizer } from "@electron-toolkit/utils";
+import { registerSettingsIpc } from "./ipc/settings.ipc";
+import { registerProjectsIpc } from "./ipc/projects.ipc";
+import { registerFileSystemIpc } from "./ipc/file-system.ipc";
+import { registerAppIpc } from "./ipc/app.ipc";
+import { registerFoldersIpc } from "./ipc/folders.ipc";
+import { registerGitIpc } from "./ipc/git.ipc";
+import { registerDevIpc } from "./ipc/dev.ipc";
+import { registerUpdateIpc } from "./ipc/update.ipc";
+import { store, validateStore } from "./storage/store";
+import { SettingsStorage } from "./storage/settings.storage";
+import { StatusService } from "./services/status.service";
+import { UpdateService } from "./services/update.service";
+import { applyAutostart, wasOpenedAtLogin } from "./autostart";
+import { applyGlobalHotkey } from "./hotkey";
+import {
+  createTray,
+  notifyAboutUpdate,
+  rebuildTrayMenu,
+  showTrayHintOnce,
+} from "./tray";
+import {
+  createMainWindow,
+  getMainWindow,
+  sendToRenderer,
+  setQuitting,
+  showMainWindow,
+} from "./window";
+import { createPaletteWindow } from "./palette";
 
-const PROJECTS_EVENT_DEBOUNCE_MS = 100
+const PROJECTS_EVENT_DEBOUNCE_MS = 100;
 
 if (!app.requestSingleInstanceLock()) {
-  app.quit()
+  app.quit();
 } else {
-  app.on('second-instance', showMainWindow)
+  app.on("second-instance", showMainWindow);
 
   app.whenReady().then(() => {
     // Set app user model id for windows
-    electronApp.setAppUserModelId('com.yavabit.hangar')
-    session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false))
+    electronApp.setAppUserModelId("com.yavabit.hangar");
+    session.defaultSession.setPermissionRequestHandler(
+      (_webContents, _permission, callback) => callback(false),
+    );
 
-    const validation = validateStore()
-    nativeTheme.themeSource = SettingsStorage.get().appearance.theme
+    const validation = validateStore();
+    nativeTheme.themeSource = SettingsStorage.get().appearance.theme;
 
-    registerAppIpc()
-    registerSettingsIpc()
-    registerFoldersIpc()
-    registerProjectsIpc()
-    registerFileSystemIpc()
-    registerGitIpc()
-    registerDevIpc()
-    registerUpdateIpc()
+    registerAppIpc();
+    registerSettingsIpc();
+    registerFoldersIpc();
+    registerProjectsIpc();
+    registerFileSystemIpc();
+    registerGitIpc();
+    registerDevIpc();
+    registerUpdateIpc();
 
-    app.on('browser-window-created', (_, window) => {
-      optimizer.watchWindowShortcuts(window)
-    })
+    app.on("browser-window-created", (_, window) => {
+      optimizer.watchWindowShortcuts(window);
+    });
 
-    const settings = SettingsStorage.get()
+    const settings = SettingsStorage.get();
     const mainWindow = createMainWindow({
       onHiddenToTray: showTrayHintOnce,
       startHidden: settings.startup.startHidden && wasOpenedAtLogin(),
-    })
-    createPaletteWindow()
+    });
+    createPaletteWindow();
 
     if (!validation.ok) {
       void dialog.showMessageBox(mainWindow, {
-        type: 'warning',
-        title: 'Hangar',
-        message: 'Данные приложения не прошли проверку',
-        detail: `${validation.message}\n\nКопия файла сохранена: ${validation.backupPath ?? '-'}`,
-      })
+        type: "warning",
+        title: "Hangar",
+        message: "Данные приложения не прошли проверку",
+        detail: `${validation.message}\n\nКопия файла сохранена: ${validation.backupPath ?? "-"}`,
+      });
     }
 
-    createTray()
-    applyGlobalHotkey(settings.common.globalHotkey)
+    createTray();
+    applyGlobalHotkey(settings.common.globalHotkey);
     // Путь к приложению мог измениться: AppImage после обновления, переустановка в другую папку
     try {
-      applyAutostart(settings.startup)
+      applyAutostart(settings.startup);
     } catch (error) {
-      console.error('Автозапуск не обновлён', error)
+      console.error("Автозапуск не обновлён", error);
     }
 
     UpdateService.onStatus((status) => {
-      sendToRenderer('update:status', status)
-      rebuildTrayMenu()
-      notifyAboutUpdate(status)
-    })
-    UpdateService.init()
+      sendToRenderer("update:status", status);
+      rebuildTrayMenu();
+      notifyAboutUpdate(status);
+    });
+    UpdateService.init();
 
-    let projectsTimer: NodeJS.Timeout | undefined
-    store.onDidChange('projects', () => {
-      clearTimeout(projectsTimer)
+    let projectsTimer: NodeJS.Timeout | undefined;
+    store.onDidChange("projects", () => {
+      clearTimeout(projectsTimer);
       projectsTimer = setTimeout(
-        () => sendToRenderer('projects:changed', store.get('projects')),
+        () => sendToRenderer("projects:changed", store.get("projects")),
         PROJECTS_EVENT_DEBOUNCE_MS,
-      )
-    })
-    store.onDidChange('folders', () => sendToRenderer('folders:changed', store.get('folders')))
-    StatusService.onUpdate((health) => sendToRenderer('projects:health', health))
-    StatusService.onChecked((checkedAt) => sendToRenderer('projects:checkedAt', checkedAt))
+      );
+    });
+    store.onDidChange("folders", () =>
+      sendToRenderer("folders:changed", store.get("folders")),
+    );
+    StatusService.onUpdate((health) =>
+      sendToRenderer("projects:health", health),
+    );
+    StatusService.onChecked((checkedAt) =>
+      sendToRenderer("projects:checkedAt", checkedAt),
+    );
 
-    mainWindow.webContents.once('did-finish-load', () => void StatusService.refresh('force'))
-    mainWindow.on('focus', () => void StatusService.onWindowFocus())
-    StatusService.applySchedule(() => !!getMainWindow()?.isVisible())
+    mainWindow.webContents.once(
+      "did-finish-load",
+      () => void StatusService.refresh("force"),
+    );
+    mainWindow.on("focus", () => void StatusService.onWindowFocus());
+    StatusService.applySchedule(() => !!getMainWindow()?.isVisible());
 
-    app.on('activate', function () {
+    app.on("activate", function () {
       // On macOS it's common to re-create a window in the app when the
       // dock icon is clicked and there are no other windows open.
       if (BrowserWindow.getAllWindows().length === 0) {
-        createMainWindow({ onHiddenToTray: showTrayHintOnce })
+        createMainWindow({ onHiddenToTray: showTrayHintOnce });
       } else {
-        showMainWindow()
+        showMainWindow();
       }
-    })
-  })
+    });
+  });
 
-  app.on('before-quit', setQuitting)
+  app.on("before-quit", setQuitting);
 
-  app.on('will-quit', () => {
-    globalShortcut.unregisterAll()
-  })
+  app.on("will-quit", () => {
+    globalShortcut.unregisterAll();
+  });
 
-  app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') {
-      app.quit()
+  app.on("window-all-closed", () => {
+    if (process.platform !== "darwin") {
+      app.quit();
     }
-  })
+  });
 }

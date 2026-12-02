@@ -12,20 +12,20 @@ import { RouteError } from "./RouteError";
 const errorElement = <RouteError />;
 
 const router = createMemoryRouter([
-	{
-		element: <FullLayout />,
-		errorElement,
-		children: [
-			{ path: "/", element: <Projects />, errorElement },
-			{ path: "/folder/:id", element: <FolderPage />, errorElement },
-			{ path: "/fav", element: <Favorites />, errorElement },
-			{ path: "/scripts", element: <Scripts />, errorElement },
-			{ path: "/settings", element: <Settings />, errorElement },
-			{ path: "*", element: <Navigate to="/" replace /> },
-		],
-	},
+  {
+    element: <FullLayout />,
+    errorElement,
+    children: [
+      { path: "/", element: <Projects />, errorElement },
+      { path: "/folder/:id", element: <FolderPage />, errorElement },
+      { path: "/fav", element: <Favorites />, errorElement },
+      { path: "/scripts", element: <Scripts />, errorElement },
+      { path: "/settings", element: <Settings />, errorElement },
+      { path: "*", element: <Navigate to="/" replace /> },
+    ],
+  },
 ]);
 
 export const Router: FC = () => {
-	return <RouterProvider router={router} />;
+  return <RouterProvider router={router} />;
 };

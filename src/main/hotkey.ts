@@ -8,33 +8,33 @@ let registered: string | null = null;
  * Возвращает текст предупреждения, если назначить не удалось.
  */
 export function applyGlobalHotkey(accelerator: string): string | null {
-	if (registered === accelerator) {
-		return null;
-	}
+  if (registered === accelerator) {
+    return null;
+  }
 
-	if (registered) {
-		globalShortcut.unregister(registered);
-		registered = null;
-	}
+  if (registered) {
+    globalShortcut.unregister(registered);
+    registered = null;
+  }
 
-	if (!accelerator) {
-		return null;
-	}
+  if (!accelerator) {
+    return null;
+  }
 
-	try {
-		const ok = globalShortcut.register(accelerator, showPalette);
+  try {
+    const ok = globalShortcut.register(accelerator, showPalette);
 
-		if (!ok) {
-			return `Сочетание ${accelerator} уже занято другим приложением`;
-		}
+    if (!ok) {
+      return `Сочетание ${accelerator} уже занято другим приложением`;
+    }
 
-		registered = accelerator;
-		return null;
-	} catch {
-		return `Некорректное сочетание клавиш: ${accelerator}`;
-	}
+    registered = accelerator;
+    return null;
+  } catch {
+    return `Некорректное сочетание клавиш: ${accelerator}`;
+  }
 }
 
 export function getRegisteredHotkey(): string | null {
-	return registered;
+  return registered;
 }

@@ -1,28 +1,28 @@
 .page-section {
-	& + & {
-		margin-top: 30px;
-	}
+  & + & {
+    margin-top: 30px;
+  }
 
-	&__title {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		margin-bottom: 12px;
-		font-size: 11px;
-		font-weight: 600;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		color: var(--text-faint);
-	}
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+  }
 
-	&__count {
-		min-width: 20px;
-		padding: 0 6px;
-		border-radius: 6px;
-		font-size: 11px;
-		line-height: 18px;
-		text-align: center;
-		color: var(--text-muted);
-		background: var(--chip-bg);
-	}
+  &__count {
+    min-width: 20px;
+    padding: 0 6px;
+    border-radius: 6px;
+    font-size: 11px;
+    line-height: 18px;
+    text-align: center;
+    color: var(--text-muted);
+    background: var(--chip-bg);
+  }
 }

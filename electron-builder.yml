@@ -3,13 +3,13 @@ productName: Hangar
 directories:
   buildResources: build
 files:
-  - '!**/.vscode/*'
-  - '!.github/**'
-  - '!src/*'
-  - '!electron.vite.config.{js,ts,mjs,cjs}'
-  - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
-  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
-  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - "!**/.vscode/*"
+  - "!.github/**"
+  - "!src/*"
+  - "!electron.vite.config.{js,ts,mjs,cjs}"
+  - "!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}"
+  - "!{.env,.env.*,.npmrc,pnpm-lock.yaml}"
+  - "!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}"
 asarUnpack:
   - resources/**
 electronFuses:
@@ -28,7 +28,7 @@ nsis:
 # Без сертификата Apple: подпись ad-hoc, чтобы приложение запускалось на Apple Silicon.
 # Gatekeeper всё равно предупредит при первом запуске, обновления ставятся вручную
 mac:
-  identity: '-'
+  identity: "-"
   hardenedRuntime: false
   notarize: false
   entitlementsInherit: build/entitlements.mac.plist

@@ -3,18 +3,25 @@
  * списках (там Enter выбирает вариант) и при наборе через IME. В многострочном поле — Ctrl+Enter.
  */
 export const submitOnEnter =
-	(submit: () => void) =>
-	(event: React.KeyboardEvent): void => {
-		if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) {
-			return;
-		}
+  (submit: () => void) =>
+  (event: React.KeyboardEvent): void => {
+    if (
+      event.key !== "Enter" ||
+      event.shiftKey ||
+      event.nativeEvent.isComposing
+    ) {
+      return;
+    }
 
-		const target = event.target as HTMLElement;
-		const isTextInput = target instanceof HTMLInputElement && target.getAttribute("role") !== "combobox";
-		const isTextArea = target instanceof HTMLTextAreaElement && (event.ctrlKey || event.metaKey);
+    const target = event.target as HTMLElement;
+    const isTextInput =
+      target instanceof HTMLInputElement &&
+      target.getAttribute("role") !== "combobox";
+    const isTextArea =
+      target instanceof HTMLTextAreaElement && (event.ctrlKey || event.metaKey);
 
-		if (isTextInput || isTextArea) {
-			event.preventDefault();
-			submit();
-		}
-	};
+    if (isTextInput || isTextArea) {
+      event.preventDefault();
+      submit();
+    }
+  };

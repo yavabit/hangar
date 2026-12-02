@@ -1,34 +1,34 @@
 .project-path {
-	display: inline-flex;
-	align-items: center;
-	gap: 2px;
-	min-width: 0;
-	max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
 
-	&__alias {
-		flex-shrink: 0;
-		padding: 0 5px;
-		border: 1px solid var(--divider);
-		border-radius: 4px;
-		font-size: 12px;
-		line-height: 18px;
-		font-weight: 600;
-		color: var(--text-muted);
-		background: var(--chip-bg);
-	}
+  &__alias {
+    flex-shrink: 0;
+    padding: 0 5px;
+    border: 1px solid var(--divider);
+    border-radius: 4px;
+    font-size: 12px;
+    line-height: 18px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--chip-bg);
+  }
 
-	&__rest.ant-typography:not(.ant-typography-danger) {
-		color: inherit;
-	}
+  &__rest.ant-typography:not(.ant-typography-danger) {
+    color: inherit;
+  }
 
-	&__rest {
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
+  &__rest {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
-	&--missing &__alias {
-		text-decoration: line-through;
-	}
+  &--missing &__alias {
+    text-decoration: line-through;
+  }
 }

@@ -1,27 +1,29 @@
 .project-drop-zone {
-	height: 100%;
-	border-radius: var(--radius-lg);
-	transition: box-shadow 0.15s ease, transform 0.15s ease;
+  height: 100%;
+  border-radius: var(--radius-lg);
+  transition:
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
 
-	&--active {
-		box-shadow: 0 0 0 2px var(--accent-soft);
-	}
+  &--active {
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
 
-	&--over {
-		box-shadow: 0 0 0 3px var(--accent-ring);
-		transform: scale(1.02);
-	}
+  &--over {
+    box-shadow: 0 0 0 3px var(--accent-ring);
+    transform: scale(1.02);
+  }
 }
 
 .unfiled-drop-target {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 8px;
-	min-height: 64px;
-	margin-bottom: 16px;
-	border: 1.5px dashed var(--accent-ring);
-	border-radius: var(--radius-lg);
-	color: var(--accent);
-	background: var(--accent-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 64px;
+  margin-bottom: 16px;
+  border: 1.5px dashed var(--accent-ring);
+  border-radius: var(--radius-lg);
+  color: var(--accent);
+  background: var(--accent-soft);
 }

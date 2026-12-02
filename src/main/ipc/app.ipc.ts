@@ -9,31 +9,31 @@ import { hidePalette, showPalette } from "../palette";
 import type { AppState } from "../../shared/api/api.types";
 
 export function registerAppIpc(): void {
-	ipcMain.handle("app:get", (): AppState => {
-		return {
-			settings: SettingsStorage.get(),
-			projects: ProjectsStorage.getAll(),
-			folders: FoldersStorage.getAll(),
-			health: StatusService.getHealth(),
-			checkedAt: StatusService.getCheckedAt(),
-			window: getWindowInfo(),
-			version: app.getVersion(),
-			packaged: app.isPackaged,
-			update: UpdateService.getStatus(),
-		};
-	});
+  ipcMain.handle("app:get", (): AppState => {
+    return {
+      settings: SettingsStorage.get(),
+      projects: ProjectsStorage.getAll(),
+      folders: FoldersStorage.getAll(),
+      health: StatusService.getHealth(),
+      checkedAt: StatusService.getCheckedAt(),
+      window: getWindowInfo(),
+      version: app.getVersion(),
+      packaged: app.isPackaged,
+      update: UpdateService.getStatus(),
+    };
+  });
 
-	ipcMain.handle("app:showPalette", () => {
-		showPalette();
-	});
+  ipcMain.handle("app:showPalette", () => {
+    showPalette();
+  });
 
-	ipcMain.handle("app:hidePalette", () => {
-		hidePalette();
-	});
+  ipcMain.handle("app:hidePalette", () => {
+    hidePalette();
+  });
 
-	ipcMain.handle("app:openInMain", (_, route: string) => {
-		hidePalette();
-		showMainWindow();
-		sendToMainWindow("app:navigate", route);
-	});
+  ipcMain.handle("app:openInMain", (_, route: string) => {
+    hidePalette();
+    showMainWindow();
+    sendToMainWindow("app:navigate", route);
+  });
 }

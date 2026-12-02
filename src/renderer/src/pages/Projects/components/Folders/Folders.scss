@@ -1,212 +1,219 @@
 .folders-grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-	gap: 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
 }
 
 .folder-card {
-	display: flex;
-	flex-direction: column;
-	gap: 14px;
-	padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
 
-	&__head {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		min-width: 0;
-	}
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
 
-	&__icon {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		flex-shrink: 0;
-		width: 40px;
-		height: 40px;
-		border-radius: 11px;
-		color: var(--folder-ink, var(--accent));
-		background: color-mix(in srgb, var(--folder-color, var(--accent)) 14%, transparent);
+  &__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    color: var(--folder-ink, var(--accent));
+    background: color-mix(
+      in srgb,
+      var(--folder-color, var(--accent)) 14%,
+      transparent
+    );
 
-		&--sm {
-			width: 28px;
-			height: 28px;
-			border-radius: 8px;
-		}
-	}
+    &--sm {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+    }
+  }
 
-	&__titles {
-		min-width: 0;
-	}
+  &__titles {
+    min-width: 0;
+  }
 
-	&__name {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		font-size: 15px;
-		font-weight: 600;
-		letter-spacing: -0.015em;
-	}
+  &__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
 
-	&__description {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		font-size: 12px;
-		color: var(--text-muted);
-	}
+  &__description {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
 
-	&__footer {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		font-size: 12px;
-		color: var(--text-muted);
-	}
+  &__footer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
 
-	&__stacks {
-		display: flex;
-		gap: 4px;
-	}
+  &__stacks {
+    display: flex;
+    gap: 4px;
+  }
 
-	&__activity {
-		margin-left: auto;
-		white-space: nowrap;
-		color: var(--text-faint);
-	}
+  &__activity {
+    margin-left: auto;
+    white-space: nowrap;
+    color: var(--text-faint);
+  }
 }
 
 .folder-create {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 10px;
-	min-height: 118px;
-	border: 1.5px dashed var(--divider);
-	border-radius: var(--radius-lg);
-	background: transparent;
-	color: var(--text-muted);
-	font: inherit;
-	font-weight: 500;
-	cursor: pointer;
-	transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 118px;
+  border: 1.5px dashed var(--divider);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease;
 
-	&:hover {
-		color: var(--accent);
-		border-color: var(--accent-ring);
-		background: var(--accent-soft);
-	}
+  &:hover {
+    color: var(--accent);
+    border-color: var(--accent-ring);
+    background: var(--accent-soft);
+  }
 
-	&--row {
-		justify-content: flex-start;
-		gap: 12px;
-		min-height: 44px;
-		padding: 0 16px;
-		border-radius: 10px;
-	}
+  &--row {
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 10px;
+  }
 }
 
 .folder-row {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	min-height: 52px;
-	padding: 6px 10px;
-	border-radius: 10px;
-	cursor: pointer;
-	transition: background-color 0.15s ease;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
 
-	&:hover {
-		background: var(--hover);
-	}
+  &:hover {
+    background: var(--hover);
+  }
 
-	&__main {
-		flex: 1;
-		min-width: 0;
-	}
+  &__main {
+    flex: 1;
+    min-width: 0;
+  }
 
-	&__name {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		font-weight: 600;
-	}
+  &__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
 
-	.folder-card__stacks {
-		justify-content: flex-end;
-		width: 110px;
-	}
+  .folder-card__stacks {
+    justify-content: flex-end;
+    width: 110px;
+  }
 
-	&__count {
-		width: 150px;
-		font-size: 12px;
-		color: var(--text-muted);
-		text-align: right;
-	}
+  &__count {
+    width: 150px;
+    font-size: 12px;
+    color: var(--text-muted);
+    text-align: right;
+  }
 
-	&__activity {
-		width: 110px;
-		font-size: 12px;
-		color: var(--text-faint);
-		text-align: right;
-	}
+  &__activity {
+    width: 110px;
+    font-size: 12px;
+    color: var(--text-faint);
+    text-align: right;
+  }
 
-	&__actions {
-		display: flex;
-		gap: 2px;
+  &__actions {
+    display: flex;
+    gap: 2px;
 
-		.card-action {
-			color: var(--text-faint);
-		}
-	}
+    .card-action {
+      color: var(--text-faint);
+    }
+  }
 
-	&:hover &__actions .card-action {
-		color: var(--text-muted);
-	}
+  &:hover &__actions .card-action {
+    color: var(--text-muted);
+  }
 
-	&__actions .card-action:hover {
-		color: var(--text);
-	}
+  &__actions .card-action:hover {
+    color: var(--text);
+  }
 
-	&__actions .card-action--danger:hover {
-		color: var(--danger);
-	}
+  &__actions .card-action--danger:hover {
+    color: var(--danger);
+  }
 }
 
 .folders-rows {
-	gap: 2px;
+  gap: 2px;
 
-	> * + * .folder-row {
-		box-shadow: 0 -1px 0 var(--divider);
-	}
+  > * + * .folder-row {
+    box-shadow: 0 -1px 0 var(--divider);
+  }
 
-	.folder-create--row {
-		margin-bottom: 4px;
-	}
+  .folder-create--row {
+    margin-bottom: 4px;
+  }
 }
 
 .folder-delete {
-	display: flex;
-	flex-direction: column;
-	gap: 10px;
-	max-width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 300px;
 
-	&__option {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		padding: 8px 10px;
-		border-radius: 8px;
-		background: var(--chip-bg);
-		color: var(--text-muted);
-		cursor: pointer;
-	}
+  &__option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--chip-bg);
+    color: var(--text-muted);
+    cursor: pointer;
+  }
 }
 
 .folder-drag {
-	height: 100%;
+  height: 100%;
 
-	&--dragging {
-		opacity: 0.4;
-	}
+  &--dragging {
+    opacity: 0.4;
+  }
 }

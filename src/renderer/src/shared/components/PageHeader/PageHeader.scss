@@ -1,77 +1,77 @@
 .page-header {
-	margin-bottom: 20px;
+  margin-bottom: 20px;
 
-	&__breadcrumbs {
-		display: flex;
-		align-items: center;
-		flex-wrap: wrap;
-		margin-bottom: 8px;
-		font-size: 13px;
-		color: var(--text-muted);
-	}
+  &__breadcrumbs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
 
-	&__crumb {
-		display: inline-flex;
-		align-items: center;
+  &__crumb {
+    display: inline-flex;
+    align-items: center;
 
-		a,
-		.page-header__current {
-			display: inline-flex;
-			align-items: center;
-			gap: 6px;
-			padding: 2px 6px;
-			border-radius: 6px;
-		}
+    a,
+    .page-header__current {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
 
-		a {
-			color: var(--text-muted);
-			text-decoration: none;
+    a {
+      color: var(--text-muted);
+      text-decoration: none;
 
-			&:hover {
-				color: var(--text);
-				background: var(--hover);
-			}
-		}
-	}
+      &:hover {
+        color: var(--text);
+        background: var(--hover);
+      }
+    }
+  }
 
-	&__current {
-		color: var(--text);
-	}
+  &__current {
+    color: var(--text);
+  }
 
-	&__separator {
-		color: var(--text-faint);
-	}
+  &__separator {
+    color: var(--text-faint);
+  }
 
-	&__row {
-		display: flex;
-		align-items: flex-end;
-		flex-wrap: wrap;
-		gap: 12px;
-	}
+  &__row {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
 
-	&__titles {
-		min-width: 240px;
-		flex: 1;
+  &__titles {
+    min-width: 240px;
+    flex: 1;
 
-		.page-title {
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
-		}
-	}
+    .page-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
 
-	&__description {
-		margin-top: 4px;
-		color: var(--text-muted);
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
+  &__description {
+    margin-top: 4px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
-	&__extra {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		flex-shrink: 0;
-	}
+  &__extra {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
 }

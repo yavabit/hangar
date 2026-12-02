@@ -6,38 +6,38 @@ import { useAppStore } from "@renderer/store/app.store";
  * главному и окну быстрого поиска — у каждого свой renderer и своё состояние.
  */
 export const useAppSync = (): void => {
-	const load = useAppStore((s) => s.load);
-	const hydrated = useAppStore((s) => s.hydrated);
-	const windowInfo = useAppStore((s) => s.window);
-	const setProjects = useAppStore((s) => s.setProjects);
-	const setFolders = useAppStore((s) => s.setFolders);
-	const setHealth = useAppStore((s) => s.setHealth);
-	const setCheckedAt = useAppStore((s) => s.setCheckedAt);
-	const setUpdate = useAppStore((s) => s.setUpdate);
+  const load = useAppStore((s) => s.load);
+  const hydrated = useAppStore((s) => s.hydrated);
+  const windowInfo = useAppStore((s) => s.window);
+  const setProjects = useAppStore((s) => s.setProjects);
+  const setFolders = useAppStore((s) => s.setFolders);
+  const setHealth = useAppStore((s) => s.setHealth);
+  const setCheckedAt = useAppStore((s) => s.setCheckedAt);
+  const setUpdate = useAppStore((s) => s.setUpdate);
 
-	useEffect(() => {
-		void load();
-	}, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
-	useEffect(() => {
-		const unsubscribers = [
-			window.api.projects.onChanged(setProjects),
-			window.api.folders.onChanged(setFolders),
-			window.api.projects.onHealth(setHealth),
-			window.api.projects.onCheckedAt(setCheckedAt),
-			window.api.updates.onStatus(setUpdate),
-		];
+  useEffect(() => {
+    const unsubscribers = [
+      window.api.projects.onChanged(setProjects),
+      window.api.folders.onChanged(setFolders),
+      window.api.projects.onHealth(setHealth),
+      window.api.projects.onCheckedAt(setCheckedAt),
+      window.api.updates.onStatus(setUpdate),
+    ];
 
-		return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
-	}, [setProjects, setFolders, setHealth, setCheckedAt, setUpdate]);
+    return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
+  }, [setProjects, setFolders, setHealth, setCheckedAt, setUpdate]);
 
-	useEffect(() => {
-		if (!hydrated) {
-			return;
-		}
+  useEffect(() => {
+    if (!hydrated) {
+      return;
+    }
 
-		const root = document.documentElement;
-		root.classList.toggle("has-mica", windowInfo.mica);
-		root.classList.add(`platform-${windowInfo.platform}`);
-	}, [hydrated, windowInfo]);
+    const root = document.documentElement;
+    root.classList.toggle("has-mica", windowInfo.mica);
+    root.classList.add(`platform-${windowInfo.platform}`);
+  }, [hydrated, windowInfo]);
 };

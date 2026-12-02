@@ -6,25 +6,25 @@ import { projectsApi } from "@renderer/shared/api/projects.api";
 
 /** Принудительная проверка папок, git и дат изменения всех проектов */
 export const RefreshStatusButton: FC = () => {
-	const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-	const handleClick = async (): Promise<void> => {
-		setLoading(true);
-		try {
-			await projectsApi.refreshStatus(true);
-		} finally {
-			setLoading(false);
-		}
-	};
+  const handleClick = async (): Promise<void> => {
+    setLoading(true);
+    try {
+      await projectsApi.refreshStatus(true);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-	return (
-		<Tooltip title="Обновить статусы git, наличие папок и даты изменений. Автоматическое обновление настраивается в настройках">
-			<Button
-				icon={<RefreshCw size={15} className={loading ? "spin" : undefined} />}
-				onClick={handleClick}
-				disabled={loading}
-				aria-label="Обновить статусы"
-			/>
-		</Tooltip>
-	);
+  return (
+    <Tooltip title="Обновить статусы git, наличие папок и даты изменений. Автоматическое обновление настраивается в настройках">
+      <Button
+        icon={<RefreshCw size={15} className={loading ? "spin" : undefined} />}
+        onClick={handleClick}
+        disabled={loading}
+        aria-label="Обновить статусы"
+      />
+    </Tooltip>
+  );
 };

@@ -3,6 +3,9 @@
  * Для уведомлений оставляем только сам текст.
  */
 export const getIpcErrorMessage = (error: unknown): string => {
-	const message = error instanceof Error ? error.message : String(error);
-	return message.replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/, "");
+  const message = error instanceof Error ? error.message : String(error);
+  return message.replace(
+    /^Error invoking remote method '[^']+':\s*(Error:\s*)?/,
+    "",
+  );
 };
