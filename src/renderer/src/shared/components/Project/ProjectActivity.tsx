@@ -8,7 +8,7 @@ export const ProjectActivity: FC<{ projectId: string }> = ({ projectId }) => {
   return (
     <span className="project-activity">
       {activity.ide && (
-        <Tooltip title="Имя проекта совпадает с заголовком открытого окна IDE. Определение приблизительное.">
+        <Tooltip title="Открыт в IDE">
           <span className="project-activity__badge">
             <span className="project-activity__dot" />
             IDE
@@ -16,7 +16,7 @@ export const ProjectActivity: FC<{ projectId: string }> = ({ projectId }) => {
         </Tooltip>
       )}
       {activity.process && (
-        <Tooltip title="В аргументах запущенного процесса найден путь проекта. Некоторые процессы могут не определяться.">
+        <Tooltip title="Найден процесс проекта">
           <span className="project-activity__badge">
             <span className="project-activity__dot" />
             Процесс

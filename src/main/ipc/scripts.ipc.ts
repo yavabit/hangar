@@ -1,6 +1,7 @@
 import { app, dialog, shell } from "electron";
 import { trustedIpcMain as ipcMain } from "./trustedIpc";
 import { promises as fs } from "fs";
+import { createHash } from "crypto";
 import { dirname, extname, isAbsolute } from "path";
 import { ScriptSchema, type Script } from "../../shared/schemas/store.schema";
 import { resolveAliasPath } from "../../shared/utils/pathAliases";
@@ -25,6 +26,36 @@ const findScript = (id: string): Script => {
 const resolvePath = (path: string): string =>
   resolveAliasPath(path, SettingsStorage.getAliases());
 
+const maxScriptSize = 1024 * 1024;
+const hash = (data: Buffer): string =>
+  createHash("sha256").update(data).digest("hex");
+const checkFile = (file: string): void => {
+  if (
+    !isAbsolute(file) ||
+    ![".bat", ".cmd", ".ps1", ".sh"].includes(extname(file).toLowerCase())
+  )
+    throw new Error("Недопустимый путь или тип файла скрипта");
+};
+const readScript = async (
+  file: string,
+): Promise<{ content: string; revision: string; bom: boolean }> => {
+  checkFile(file);
+  const stat = await fs.stat(file);
+  if (!stat.isFile() || stat.size > maxScriptSize)
+    throw new Error("Файл должен быть меньше 1 МБ");
+  const data = await fs.readFile(file);
+  if (data.length > maxScriptSize)
+    throw new Error("Файл должен быть меньше 1 МБ");
+  try {
+    const bom = data.subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf]));
+    const content = new TextDecoder("utf-8", { fatal: true }).decode(data);
+    if (content.includes("\0")) throw new Error();
+    return { content, revision: hash(data), bom };
+  } catch {
+    throw new Error("Редактор поддерживает только текстовые файлы в UTF-8");
+  }
+};
+
 export function registerScriptsIpc(): void {
   ipcMain.handle("scripts:getAll", (event) => {
     validateSender(event);
@@ -40,6 +71,67 @@ export function registerScriptsIpc(): void {
     });
     return result.canceled ? null : result.filePaths[0];
   });
+  ipcMain.handle("scripts:selectNewFile", async (event) => {
+    validateSender(event);
+    const result = await dialog.showSaveDialog({
+      title: "Создать скрипт",
+      defaultPath: app.getPath("documents"),
+      filters:
+        process.platform === "win32"
+          ? [{ name: "Скрипты Windows", extensions: ["bat", "cmd", "ps1"] }]
+          : [{ name: "Shell-скрипты", extensions: ["sh"] }],
+    });
+    return result.canceled ? null : (result.filePath ?? null);
+  });
+  ipcMain.handle("scripts:readContent", async (event, id: string) => {
+    validateSender(event);
+    return readScript(resolvePath(findScript(id).path));
+  });
+  ipcMain.handle(
+    "scripts:writeContent",
+    async (
+      event,
+      id: string,
+      content: unknown,
+      revision: unknown,
+      bom: unknown,
+    ) => {
+      validateSender(event);
+      if (
+        typeof content !== "string" ||
+        typeof revision !== "string" ||
+        typeof bom !== "boolean" ||
+        Buffer.byteLength(content) > maxScriptSize
+      )
+        throw new Error("Недопустимое содержимое скрипта");
+      const file = resolvePath(findScript(id).path);
+      const current = await readScript(file);
+      if (current.revision !== revision)
+        throw new Error(
+          "Файл изменился вне Hangar. Откройте редактор заново, чтобы не перезаписать изменения.",
+        );
+      const data = Buffer.from((bom ? "\ufeff" : "") + content, "utf8");
+      await fs.writeFile(file, data);
+      return { content, revision: hash(data), bom };
+    },
+  );
+  ipcMain.handle(
+    "scripts:createFile",
+    async (event, input: unknown, content: unknown) => {
+      validateSender(event);
+      const script = ScriptSchema.parse(input);
+      const file = resolvePath(script.path);
+      checkFile(file);
+      if (
+        !isAbsolute(resolvePath(script.workingDirectory)) ||
+        typeof content !== "string" ||
+        Buffer.byteLength(content) > maxScriptSize
+      )
+        throw new Error("Недопустимые данные скрипта");
+      await fs.writeFile(file, content, { encoding: "utf8", flag: "wx" });
+      return persist([...getScripts(), script]);
+    },
+  );
   ipcMain.handle("scripts:save", (event, input: unknown) => {
     validateSender(event);
     const script = ScriptSchema.parse(input);

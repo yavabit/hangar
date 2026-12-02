@@ -17,6 +17,12 @@ const api: ElectronApi = {
   scripts: {
     getAll: () => ipcRenderer.invoke("scripts:getAll"),
     selectFile: () => ipcRenderer.invoke("scripts:selectFile"),
+    selectNewFile: () => ipcRenderer.invoke("scripts:selectNewFile"),
+    readContent: (id) => ipcRenderer.invoke("scripts:readContent", id),
+    writeContent: (id, content, revision, bom) =>
+      ipcRenderer.invoke("scripts:writeContent", id, content, revision, bom),
+    createFile: (script, content) =>
+      ipcRenderer.invoke("scripts:createFile", script, content),
     save: (script) => ipcRenderer.invoke("scripts:save", script),
     remove: (id) => ipcRenderer.invoke("scripts:remove", id),
     run: (id) => ipcRenderer.invoke("scripts:run", id),

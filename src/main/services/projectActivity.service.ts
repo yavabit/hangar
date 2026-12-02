@@ -12,9 +12,41 @@ const INTERVAL_MS = 15000;
 const POWERSHELL = `
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new()
-$windows = @(Get-Process -Name 'Code','Code - Insiders','idea64','webstorm64' -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle } | ForEach-Object { @{ name = $_.ProcessName; title = $_.MainWindowTitle } })
-$commands = @(Get-CimInstance Win32_Process -Filter "Name='node.exe' OR Name='bun.exe' OR Name='deno.exe' OR Name='python.exe' OR Name='pythonw.exe' OR Name='php.exe' OR Name='ruby.exe' OR Name='dotnet.exe' OR Name='java.exe' OR Name='go.exe'" | ForEach-Object { $_.CommandLine } | Where-Object { $_ })
-@{ windows = $windows; commands = $commands } | ConvertTo-Json -Compress -Depth 3
+Add-Type @'
+using System;
+using System.Text;
+using System.Runtime.InteropServices;
+public static class HangarWindows {
+  public delegate bool Callback(IntPtr handle, IntPtr data);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(Callback callback, IntPtr data);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr handle);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr handle, StringBuilder text, int count);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr handle, out uint processId);
+}
+'@
+$processes = @{}
+Get-Process -Name 'Code','Code - Insiders','idea64','webstorm64' -ErrorAction SilentlyContinue | ForEach-Object { $processes[[uint32]$_.Id] = $_.ProcessName }
+$windows = [System.Collections.Generic.List[object]]::new()
+$callback = [HangarWindows+Callback] {
+  param($handle, $data)
+  if ([HangarWindows]::IsWindowVisible($handle)) {
+    [uint32]$processId = 0
+    [void][HangarWindows]::GetWindowThreadProcessId($handle, [ref]$processId)
+    if ($processes.ContainsKey($processId)) {
+      $title = [System.Text.StringBuilder]::new(2048)
+      if ([HangarWindows]::GetWindowText($handle, $title, $title.Capacity) -gt 0) {
+        $windows.Add(@{ name = $processes[$processId]; title = $title.ToString() })
+      }
+    }
+  }
+  return $true
+}
+[void][HangarWindows]::EnumWindows($callback, [IntPtr]::Zero)
+$commands = @()
+try {
+  $commands = @(Get-CimInstance Win32_Process -Filter "Name='node.exe' OR Name='bun.exe' OR Name='deno.exe' OR Name='python.exe' OR Name='pythonw.exe' OR Name='php.exe' OR Name='ruby.exe' OR Name='dotnet.exe' OR Name='java.exe' OR Name='go.exe'" | ForEach-Object { $_.CommandLine } | Where-Object { $_ })
+} catch { }
+@{ windows = @($windows.ToArray()); commands = $commands } | ConvertTo-Json -Compress -Depth 3
 `;
 
 const normalize = (value: string): string =>

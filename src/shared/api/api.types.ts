@@ -214,6 +214,17 @@ export interface ElectronApi {
   scripts: {
     getAll: () => Promise<Script[]>;
     selectFile: () => Promise<string | null>;
+    selectNewFile: () => Promise<string | null>;
+    readContent: (
+      id: string,
+    ) => Promise<{ content: string; revision: string; bom: boolean }>;
+    writeContent: (
+      id: string,
+      content: string,
+      revision: string,
+      bom: boolean,
+    ) => Promise<{ content: string; revision: string; bom: boolean }>;
+    createFile: (script: Script, content: string) => Promise<Script[]>;
     save: (script: Script) => Promise<Script[]>;
     remove: (id: string) => Promise<Script[]>;
     run: (id: string) => Promise<void>;

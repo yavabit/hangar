@@ -43,13 +43,13 @@ const ProjectRowView: FC<ProjectViewProps> = ({
             onFavorite={toggleFavorite}
             itemId={item.id}
           />
-          <ProjectActivity projectId={item.id} />
           {folder && <FolderChip folder={folder} />}
           {item.description && (
             <span className="project-row__description" title={item.description}>
               {item.description}
             </span>
           )}
+          <ProjectActivity projectId={item.id} />
         </div>
         <div className="project-row__path">
           <ProjectPath path={item.path} missing={missing} />
