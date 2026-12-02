@@ -1,4 +1,5 @@
-import { app, ipcMain } from "electron";
+import { app } from "electron";
+import { trustedIpcMain as ipcMain } from "./trustedIpc";
 import { ProjectsStorage } from "../storage/projects.storage";
 import { FoldersStorage } from "../storage/folders.storage";
 import { SettingsStorage } from "../storage/settings.storage";

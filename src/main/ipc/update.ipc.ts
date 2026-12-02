@@ -1,4 +1,4 @@
-import { ipcMain } from "electron";
+import { trustedIpcMain as ipcMain } from "./trustedIpc";
 import { UpdateService } from "../services/update.service";
 
 export function registerUpdateIpc(): void {

@@ -1,10 +1,11 @@
-import { ipcMain } from "electron";
+import { trustedIpcMain as ipcMain } from "./trustedIpc";
 
 import { ProjectsStorage } from "../storage/projects.storage";
 import { ProjectService } from "../services/projects.service";
 import { GitService } from "../services/git.service";
 import { StatusService } from "../services/status.service";
 import type { Project } from "../../shared/schemas/store.schema";
+import { validateSender } from "./validateSender";
 
 const getRepositoryPath = async (id: Project["id"]): Promise<string> => {
   const project = ProjectsStorage.getById(id);
@@ -27,7 +28,8 @@ export function registerGitIpc(): void {
 
   ipcMain.handle(
     "git:switchBranch",
-    async (_, id: Project["id"], branch: string) => {
+    async (event, id: Project["id"], branch: string) => {
+      validateSender(event, true);
       const path = await getRepositoryPath(id);
       const { local, remote } = await GitService.getBranches(path);
 

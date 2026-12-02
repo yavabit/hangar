@@ -1,4 +1,5 @@
-import { app, ipcMain, dialog } from "electron";
+import { app, dialog } from "electron";
+import { trustedIpcMain as ipcMain } from "./trustedIpc";
 
 export function registerFileSystemIpc(): void {
   ipcMain.handle("dialog:selectFolder", async (_, defaultPath?: string) => {

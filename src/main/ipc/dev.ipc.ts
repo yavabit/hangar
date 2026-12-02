@@ -1,11 +1,4 @@
-import {
-  app,
-  BrowserWindow,
-  clipboard,
-  dialog,
-  ipcMain,
-  shell,
-} from "electron";
+import { app, BrowserWindow, clipboard, dialog, shell } from "electron";
 import { readFile, stat, writeFile } from "fs/promises";
 import { arch, cpus, release, totalmem, version } from "os";
 import { basename, join } from "path";
@@ -19,6 +12,8 @@ import {
   type StoreType,
 } from "../../shared/schemas/store.schema";
 import type { DataImportPreview, DevInfo } from "../../shared/api/api.types";
+import { validateSender } from "./validateSender";
+import { trustedIpcMain as ipcMain } from "./trustedIpc";
 
 const ENGINE_KEYS = [
   "electron",
@@ -173,7 +168,8 @@ export function registerDevIpc(): void {
     }
   });
 
-  ipcMain.handle("dev:resetData", () => {
+  ipcMain.handle("dev:resetData", (event) => {
+    validateSender(event);
     store.clear();
     resetTrayState();
     relaunch();
@@ -229,7 +225,8 @@ export function registerDevIpc(): void {
     },
   );
 
-  ipcMain.handle("dev:applyImport", () => {
+  ipcMain.handle("dev:applyImport", (event) => {
+    validateSender(event);
     if (!pendingImport) {
       throw new Error("Сначала выберите файл");
     }

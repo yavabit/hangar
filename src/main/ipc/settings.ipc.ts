@@ -1,4 +1,5 @@
-import { ipcMain, nativeTheme } from "electron";
+import { nativeTheme } from "electron";
+import { trustedIpcMain as ipcMain } from "./trustedIpc";
 
 import { SettingsStorage } from "../storage/settings.storage";
 import { applyGlobalHotkey } from "../hotkey";

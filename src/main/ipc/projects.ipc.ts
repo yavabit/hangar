@@ -1,7 +1,7 @@
-import { ipcMain } from "electron";
+import { trustedIpcMain as ipcMain } from "./trustedIpc";
 
 import { ProjectsStorage } from "../storage/projects.storage";
-import { Project } from "../../shared/schemas/store.schema";
+import { ProjectSchema, type Project } from "../../shared/schemas/store.schema";
 import type {
   ImportItem,
   ImportOptions,
@@ -12,12 +12,14 @@ import type {
 import { FoldersStorage } from "../storage/folders.storage";
 import { ProjectService } from "../services/projects.service";
 import { StatusService } from "../services/status.service";
+import { validateSender } from "./validateSender";
 
-const withDefaults = (project: NewProject): Omit<Project, "id"> => ({
-  ...project,
-  isFavorite: project.isFavorite ?? false,
-  lastModified: project.lastModified || new Date().toISOString(),
-});
+const withDefaults = (project: NewProject): Omit<Project, "id"> =>
+  ProjectSchema.omit({ id: true }).parse({
+    ...project,
+    isFavorite: project.isFavorite ?? false,
+    lastModified: project.lastModified || new Date().toISOString(),
+  });
 
 /** Реальная дата изменения и состояние папки считаются в фоне, чтобы не держать UI */
 const inspectInBackground = (projects: Project[]): void => {
@@ -70,9 +72,11 @@ export function registerProjectsIpc(): void {
     "projects:update",
     (_, id: Project["id"], patch: Partial<Project>) => {
       const prev = ProjectsStorage.getById(id);
-      const updated = ProjectsStorage.update(id, patch);
+      if (!prev) throw new Error("Проект не найден");
+      const safePatch = ProjectSchema.omit({ id: true }).partial().parse(patch);
+      const updated = ProjectsStorage.update(id, safePatch);
 
-      if (prev && patch.path !== undefined && patch.path !== prev.path) {
+      if (safePatch.path !== undefined && safePatch.path !== prev.path) {
         inspectInBackground([updated]);
       }
 
@@ -103,8 +107,15 @@ export function registerProjectsIpc(): void {
   );
   ipcMain.handle(
     "projects:runCommand",
-    (_, id: string, command: ProjectCommandRef, shell: ProjectCommandShell) =>
-      ProjectService.runProjectCommand(id, command, shell),
+    (
+      event,
+      id: string,
+      command: ProjectCommandRef,
+      shell: ProjectCommandShell,
+    ) => {
+      validateSender(event);
+      return ProjectService.runProjectCommand(id, command, shell);
+    },
   );
 
   ipcMain.handle("projects:inspectPath", (_, projectPath: string) => {

@@ -1,4 +1,4 @@
-import { ipcMain } from "electron";
+import { trustedIpcMain as ipcMain } from "./trustedIpc";
 import { FoldersStorage } from "../storage/folders.storage";
 import { ProjectsStorage } from "../storage/projects.storage";
 import { ProjectService } from "../services/projects.service";

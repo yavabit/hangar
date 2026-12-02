@@ -11,6 +11,8 @@ let visibilitySequence = 0;
 const getPalette = (): BrowserWindow | null =>
   palette && !palette.isDestroyed() ? palette : null;
 
+export const getPaletteWindow = (): BrowserWindow | null => getPalette();
+
 /**
  * Отдельное окно быстрого поиска для глобального сочетания клавиш: небольшое, поверх всех окон,
  * без рамки и панели задач. Создаётся заранее и скрыто, чтобы открываться мгновенно.
