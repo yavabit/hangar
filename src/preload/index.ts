@@ -14,6 +14,15 @@ const subscribe = <T>(
 };
 
 const api: ElectronApi = {
+  scripts: {
+    getAll: () => ipcRenderer.invoke("scripts:getAll"),
+    selectFile: () => ipcRenderer.invoke("scripts:selectFile"),
+    save: (script) => ipcRenderer.invoke("scripts:save", script),
+    remove: (id) => ipcRenderer.invoke("scripts:remove", id),
+    run: (id) => ipcRenderer.invoke("scripts:run", id),
+    openFolder: (id) => ipcRenderer.invoke("scripts:openFolder", id),
+    onChanged: (callback) => subscribe("scripts:changed", callback),
+  },
   settings: {
     get: () => ipcRenderer.invoke("settings:get"),
     set: (settings) => ipcRenderer.invoke("settings:set", settings),

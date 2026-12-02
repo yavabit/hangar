@@ -15,6 +15,7 @@ import { registerFoldersIpc } from "./ipc/folders.ipc";
 import { registerGitIpc } from "./ipc/git.ipc";
 import { registerDevIpc } from "./ipc/dev.ipc";
 import { registerUpdateIpc } from "./ipc/update.ipc";
+import { registerScriptsIpc } from "./ipc/scripts.ipc";
 import { store, validateStore } from "./storage/store";
 import { SettingsStorage } from "./storage/settings.storage";
 import { StatusService } from "./services/status.service";
@@ -61,6 +62,7 @@ if (!app.requestSingleInstanceLock()) {
     registerGitIpc();
     registerDevIpc();
     registerUpdateIpc();
+    registerScriptsIpc();
 
     app.on("browser-window-created", (_, window) => {
       optimizer.watchWindowShortcuts(window);
@@ -108,6 +110,9 @@ if (!app.requestSingleInstanceLock()) {
     });
     store.onDidChange("folders", () =>
       sendToRenderer("folders:changed", store.get("folders")),
+    );
+    store.onDidChange("scripts", () =>
+      sendToRenderer("scripts:changed", store.get("scripts") ?? []),
     );
     StatusService.onUpdate((health) =>
       sendToRenderer("projects:health", health),

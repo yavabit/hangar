@@ -281,7 +281,7 @@ export class ProjectService {
     await this.openTerminalWithCommand(path, consoleName, command);
   }
 
-  private static async openTerminalWithCommand(
+  static async openTerminalWithCommand(
     cwd: string,
     consoleName: string,
     command: string,
@@ -318,7 +318,7 @@ export class ProjectService {
       }
       const psQuote = (value: string): string =>
         `'${value.replace(/'/g, "''")}'`;
-      const launch = `Start-Process -FilePath ${psQuote(shellName)} -WorkingDirectory ${psQuote(cwd)} -ArgumentList @(${args.map(psQuote).join(",")})`;
+      const launch = `$ErrorActionPreference = 'Stop'; Start-Process -FilePath ${psQuote(shellName)} -WorkingDirectory ${psQuote(cwd)} -ArgumentList @(${args.map(psQuote).join(",")})`;
       const encoded = Buffer.from(launch, "utf16le").toString("base64");
       await new Promise<void>((resolve, reject) =>
         execFile(

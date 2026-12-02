@@ -6,6 +6,16 @@ import { z } from "zod";
  */
 export const STORE_VERSION = 1;
 
+export const ScriptSchema = z.object({
+  id: z.uuid(),
+  name: z.string().trim().min(1),
+  description: z.string().optional(),
+  path: z.string().trim().min(1),
+  workingDirectory: z.string().trim().min(1),
+});
+
+export type Script = z.infer<typeof ScriptSchema>;
+
 export const ProjectSchema = z.object({
   id: z.uuid(),
   name: z.string(),
@@ -117,6 +127,7 @@ export const StoreSchema = z.object({
   settings: AppSettingsSchema,
   projects: z.array(ProjectSchema),
   folders: z.array(FolderSchema),
+  scripts: z.array(ScriptSchema).optional(),
 });
 
 export type Project = z.infer<typeof ProjectSchema>;

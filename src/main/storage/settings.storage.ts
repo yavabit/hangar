@@ -5,6 +5,7 @@ import {
   resolveAliasPath,
 } from "../../shared/utils/pathAliases";
 import {
+  AppSettingsSchema,
   withDefaultSettings,
   type AppSettings,
 } from "../../shared/schemas/store.schema";
@@ -22,7 +23,7 @@ export class SettingsStorage {
 
   static save(settings: AppSettings): AppSettings {
     const prev = this.get();
-    const next = withDefaultSettings(settings);
+    const next = AppSettingsSchema.parse(withDefaultSettings(settings));
 
     this.syncProjectsWithAliases(
       prev.common.pathAliases ?? [],
@@ -43,12 +44,8 @@ export class SettingsStorage {
   ): void {
     const nextById = new Map(nextAliases.map((alias) => [alias.id, alias]));
 
-    const projects = ProjectsStorage.getAll();
-    let changed = false;
-
-    const updated = projects.map((project) => {
-      let path = project.path;
-
+    const updatePath = (original: string): string => {
+      let path = original;
       for (const prevAlias of prevAliases) {
         const nextAlias = nextById.get(prevAlias.id);
 
@@ -58,7 +55,13 @@ export class SettingsStorage {
           path = renameAliasInPath(path, prevAlias.alias, nextAlias.alias);
         }
       }
+      return path;
+    };
 
+    const projects = ProjectsStorage.getAll();
+    let changed = false;
+    const updated = projects.map((project) => {
+      const path = updatePath(project.path);
       if (path !== project.path) {
         changed = true;
         return { ...project, path };
@@ -68,6 +71,22 @@ export class SettingsStorage {
 
     if (changed) {
       ProjectsStorage.setAll(updated);
+    }
+
+    const scripts = store.get("scripts") ?? [];
+    const updatedScripts = scripts.map((script) => ({
+      ...script,
+      path: updatePath(script.path),
+      workingDirectory: updatePath(script.workingDirectory),
+    }));
+    if (
+      updatedScripts.some(
+        (script, index) =>
+          script.path !== scripts[index].path ||
+          script.workingDirectory !== scripts[index].workingDirectory,
+      )
+    ) {
+      store.set("scripts", updatedScripts);
     }
   }
 }

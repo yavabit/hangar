@@ -1,4 +1,9 @@
-import type { AppSettings, Folder, Project } from "../schemas/store.schema";
+import type {
+  AppSettings,
+  Folder,
+  Project,
+  Script,
+} from "../schemas/store.schema";
 import type { StackId } from "../utils/stacks";
 
 export type SaveSettingsResult = {
@@ -201,6 +206,15 @@ export type RuntimeInfo = {
 };
 
 export interface ElectronApi {
+  scripts: {
+    getAll: () => Promise<Script[]>;
+    selectFile: () => Promise<string | null>;
+    save: (script: Script) => Promise<Script[]>;
+    remove: (id: string) => Promise<Script[]>;
+    run: (id: string) => Promise<void>;
+    openFolder: (id: string) => Promise<void>;
+    onChanged: (callback: (scripts: Script[]) => void) => () => void;
+  };
   settings: {
     get: () => Promise<AppSettings>;
     set: (settings: AppSettings) => Promise<SaveSettingsResult>;
