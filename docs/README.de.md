@@ -1,13 +1,21 @@
 <div align="center">
   <img src="../src/renderer/src/shared/assets/logo/logo.svg" width="96" alt="Hangar">
   <h1>Hangar</h1>
-  <p><strong>Alle Projekte griffbereit.</strong><br>Ein persönlicher Hub für Repositories, Ordner und IDEs.</p>
-  <p><a href="https://github.com/yavabit/hangar/actions/workflows/release.yml"><img src="https://github.com/yavabit/hangar/actions/workflows/release.yml/badge.svg" alt="Release workflow"></a> <img src="https://img.shields.io/badge/status-alpha-786ee6?style=flat-square" alt="Alpha"> <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-59617a?style=flat-square" alt="Plattformen: Windows, macOS, Linux"> <img src="https://img.shields.io/badge/Electron-45-47848f?style=flat-square" alt="Electron 45"> <img src="https://img.shields.io/badge/license-GPL--3.0--or--later-59617a?style=flat-square" alt="GPL-3.0-or-later"></p>
+  <p><strong>Alle Projekte griffbereit.</strong><br>Ein persönlicher Hub für Projekte, Repositories und Entwicklungswerkzeuge.</p>
+  <p>
+    <img src="https://img.shields.io/badge/status-alpha-786ee6?style=flat-square" alt="Alpha">
+    <a href="https://github.com/yavabit/hangar/actions/workflows/release.yml"><img src="https://github.com/yavabit/hangar/actions/workflows/release.yml/badge.svg" alt="Release workflow"></a>
+    <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-59617a?style=flat-square" alt="Windows, macOS, Linux">
+    <img src="https://img.shields.io/badge/Electron-45-47848f?style=flat-square" alt="Electron 45">
+    <img src="https://img.shields.io/badge/license-GPL--3.0--or--later-59617a?style=flat-square" alt="GPL-3.0-or-later">
+  </p>
 </div>
 
-<p align="center"><a href="../README.md">Русский</a> · <a href="README.en.md">English</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.zh-CN.md">简体中文</a></p>
+<p align="center"><a href="../README.md">Русский</a> · <a href="README.en.md">English</a> · Deutsch · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
-![Hangar](screenshots/themes.png)
+Hangar vereint berufliche und private Projekte in einer Anwendung. Finde Projekte, öffne sie in deiner IDE und starte Befehle ohne manuelle Ordnersuche.
+
+![Hangar im hellen und dunklen Design](screenshots/themes.png)
 
 <details>
 <summary>Schnellsuche</summary>
@@ -16,60 +24,89 @@
 
 </details>
 
-Hangar ist ein lokaler Desktop-Hub für private und berufliche Projekte, Repositories, Ordner und IDEs. Die Screenshots zeigen Beispieldaten.
+Die Screenshots zeigen Beispieldaten.
 
 ## ✨ Funktionen
 
-- Projekte mit Beschreibung, Favoriten, farbigen Ordnern bis zu drei Ebenen, Pfad-Aliasen und Links zum Task-Tracker organisieren; Ordnerstrukturen importieren.
-- Projekte in IDE, Dateimanager oder Terminal öffnen, Git-Status prüfen, Branches wechseln und Technologie-Stacks erkennen.
-- Globale Suche, Infobereich und Autostart nutzen; helles, dunkles oder Systemdesign, Karten- oder Listenansicht und Fenster im Vordergrund wählen.
-- Windows-Aktivitätsanzeigen vergleichen IDE-Fenstertitel und Prozessargumente. Die lokale Erkennung findet möglicherweise nicht alle Fenster und Prozesse.
-- Projektbefehle und Skripte aus der `package.json` im Projektverzeichnis im Terminal starten. Für npm-Skripte sind Node.js und npm nötig.
+- Projekte mit Beschreibungen und Favoriten in farbigen Ordnern mit bis zu drei Ebenen organisieren.
+- Projekte samt Ordnerstruktur importieren und Pfad-Aliase sowie Task-Tracker-Links nutzen.
+- Projekte und Ordner in der App oder per globalem Tastenkürzel suchen.
+- Projekte in IDE, Dateimanager oder Terminal öffnen, Git-Status prüfen und Branches wechseln.
+- Projektbefehle und eigenständige Skripte ausführen, auch Beispiele aus dem gemeinsamen Katalog.
+- Autostart, Infobereich, helles oder dunkles Design und ein Fenster im Vordergrund einstellen.
 
-Die Suche umfasst Projekte und Ordner und kann auf Favoriten gefiltert werden. Unter Windows wird die Aktivität bei Rückkehr zu Hangar und regelmäßig bei aktivem Fenster lokal geprüft.
+Hangar erkennt Projekt-Stacks, unterstützt helles, dunkles und Systemdesign sowie Karten- und Listenansicht. Die Suche lässt sich auf Favoriten filtern.
 
-### Projektbefehle
+## 📦 Erste Schritte
 
-Die Terminalschaltfläche einer Projektkarte zeigt Befehle aus der `package.json` im Projektverzeichnis und eigene Befehle. Eigene Befehle lassen sich hinzufügen, ändern und löschen; sie werden in Hangar gespeichert und exportiert.
+1. Installer auf der [Release-Seite](https://github.com/yavabit/hangar/releases) herunterladen: `.exe` für Windows, `.dmg` für macOS oder `.AppImage` / `.deb` für Linux.
+2. Hangar öffnen und ein Projekt manuell hinzufügen oder einen Projektordner importieren.
+3. Bei Bedarf IDE, Terminal und Pfad-Aliase in den Einstellungen wählen.
 
-Befehle werden manuell in einem separaten Terminal im Projektverzeichnis gestartet. Die Standard-Shell stammt aus den Einstellungen und kann für einen einzelnen Start geändert werden. npm-Skripte benötigen Node.js und npm.
-
-### Skripte
-
-Vorhandene Skripte hinzufügen oder neue mit Syntaxhervorhebung und Zeilennummern erstellen und bearbeiten. Parameter und das Schließen des Terminals nach der Ausführung festlegen; Skripte suchen, sortieren oder im GitHub-Katalog den Code prüfen und eine lokale Kopie hinzufügen. Windows unterstützt BAT, CMD, PS1 und SH (für SH ist Bash im `PATH` nötig), macOS und Linux SH. Der Katalog startet nichts automatisch.
-
-Das Löschen von Projekt, Ordner oder Skript lässt sich sieben Sekunden lang rückgängig machen. Das Verschieben einer Skriptdatei in den Papierkorb erfolgt erst nach Ablauf dieser Zeit. Exportiert werden Skripteinträge, nicht die Dateien selbst.
+Die Builds sind noch nicht signiert; Windows und macOS können eine Warnung anzeigen. Für den Git-Status muss `git` im `PATH` sein; zum Öffnen benötigt man eine installierte IDE mit CLI (`code`, `webstorm` oder `idea`) oder ein unterstütztes URL-Protokoll.
 
 ## 🔎 Schnellsuche
 
-`Ctrl+K` in Hangar oder global `Ctrl+Shift+Space`; auf macOS bei den internen Tastenkürzeln `⌘` verwenden. Das globale Tastenkürzel lässt sich einstellen.
+Die Suche über die Schaltfläche im Kopfbereich oder mit `Ctrl+K` öffnen. Das globale Tastenkürzel ist standardmäßig `Ctrl+Shift+Space` und lässt sich ändern.
 
-| Taste        | Aktion                             |
-| ------------ | ---------------------------------- |
-| `Enter`      | In IDE öffnen oder Ordner betreten |
-| `Ctrl+Enter` | Im Dateimanager öffnen             |
-| `Ctrl+T`     | Projektterminal öffnen             |
-| `Ctrl+B`     | Git-Branch auswählen               |
+| Aktion       |                                            |
+| ------------ | ------------------------------------------ |
+| `Enter`      | Projekt in IDE öffnen oder Ordner betreten |
+| `Ctrl+Enter` | Projekt im Dateimanager öffnen             |
+| `Ctrl+T`     | Projektterminal öffnen                     |
+| `Ctrl+B`     | Git-Branch auswählen                       |
 
-## 📦 Installation
+Unter macOS wird bei App-Tastenkürzeln `⌘` statt `Ctrl` verwendet.
 
-Installer auf [GitHub Releases](https://github.com/yavabit/hangar/releases): Windows `.exe`, macOS `.dmg`, Linux `.AppImage` oder `.deb`. Die Builds sind nicht signiert; Windows und macOS können warnen. Git-Status benötigt `git` im `PATH`, das Öffnen eine installierte IDE mit CLI oder unterstütztem URL-Protokoll.
+## 💻 Befehle und Skripte
 
-Zu den IDE-CLIs gehören `code`, `webstorm` und `idea`.
+Eine Projektkarte bietet eigene Befehle und Skripte aus der `package.json` im Projektverzeichnis. Sie werden manuell in einem separaten Terminal im Projektordner ausgeführt; die Shell lässt sich vor dem Start wählen. npm-Skripte benötigen Node.js und npm.
 
-## 🔄 Updates
+Unter „Skripte“ lassen sich vorhandene Dateien hinzufügen oder neue erstellen, mit Syntaxhervorhebung und Zeilennummern bearbeiten, Parameter setzen und das Schließen des Terminals festlegen. Skripte können gesucht, sortiert und gestartet werden; der letzte Start wird angezeigt.
 
-Updates können manuell oder automatisch geprüft und heruntergeladen werden; frühe Versionen sind einstellbar. Auf macOS erfolgt die Installation manuell. Installer und Updates müssen plattformübergreifend noch geprüft werden.
+Windows unterstützt BAT, CMD, PS1 und SH (für SH ist Bash im `PATH` erforderlich), macOS und Linux SH. PS1-Parameter werden namentlich, BAT/CMD- und SH-Werte nach Reihenfolge übergeben. Parameterwerte stehen unverschlüsselt in Hangar-Daten und eignen sich nicht für Geheimnisse.
 
-Alpha-Versionen erhalten frühe Updates automatisch; stabile Versionen können sie aktivieren.
+Die Karte zeigt die angegebenen Plattformen; bei eigenen Skripten lassen sie sich in den Eigenschaften festlegen.
+
+## 🛍️ Skriptkatalog
+
+Im Bereich „Skripte“ den Katalog öffnen, System und Kategorie wählen, Code prüfen und eine lokale Kopie hinzufügen. Katalogskripte starten nicht automatisch; spätere Katalogänderungen überschreiben die Kopie nicht.
+
+Installierte Versionen laden den Katalog aus [`script-catalog/catalog.v2.json`](../script-catalog/catalog.v2.json) im GitHub-Branch `master`; im Entwicklungsmodus wird die lokale Datei verwendet. Der veröffentlichte Katalog benötigt Zugriff auf GitHub.
+
+Für einen Vorschlag einen Eintrag zum Array `scripts` dieser JSON-Datei hinzufügen und einen Pull Request öffnen. Anzugeben sind eine eindeutige `id` aus kleinen lateinischen Buchstaben, Ziffern und Bindestrichen, Name, Beschreibung, Kategorie, unterstützte Plattformen (`win32`, `linux`, `darwin`), Typ (`ps1`, `bat`, `cmd`, `sh`) und `path` zu einer UTF-8-Datei in `script-catalog/scripts/` (z. B. `scripts/show-date.sh`) an. Der Pfad darf nur kleine lateinische Buchstaben, Ziffern, Binde- und Unterstriche enthalten; die Endung muss dem Typ entsprechen. Die Skriptdatei ebenfalls zum Repository hinzufügen. Das Format wird anhand des [Katalogschemas](../src/shared/schemas/scriptCatalog.schema.ts) geprüft.
+
+`catalog.json` bleibt für ältere Hangar-Versionen erhalten; neue Einträge gehören in `catalog.v2.json`.
+
+Jeder Eintrag enthält `sha256` der Datei; Hangar prüft den Wert vor der Anzeige. Dies prüft die Integrität, ist aber keine digitale Signatur. Anleitungen zum Erstellen, Beitragen und Verwenden stehen in der [Katalog-README](../script-catalog/README.md).
+
+Hangar speichert den SHA-256 der Katalogversion. Die Farbe des Katalogsymbols zeigt, ob der lokale Inhalt der hinzugefügten Version entspricht; der ursprüngliche Hash steht in den Skripteigenschaften.
+
+```json
+{
+  "id": "unix-disk-space",
+  "name": "Disk space",
+  "description": "Show available disk space",
+  "category": "System",
+  "platforms": ["linux", "darwin"],
+  "type": "sh",
+  "path": "scripts/unix/unix-disk-space.sh",
+  "sha256": "9b5b6dd6b560779926f3521c722bcbe7124dc0fd3988e3604c838db40c87be65"
+}
+```
+
+Das Skript auf den angegebenen Plattformen prüfen und Zweck und Voraussetzungen im Pull Request beschreiben. Keine Geheimnisse oder unerwarteten Aktionen einfügen.
 
 ## 🛠️ Entwicklung
 
-Electron, React, TypeScript, Ant Design und Zustand:
+Das Projekt verwendet Electron, React, TypeScript, Ant Design und Zustand.
 
 ```bash
 npm install
 npm run dev
+```
+
+```bash
 npm run typecheck
 npm run lint
 npm run build:win
@@ -77,28 +114,21 @@ npm run build:mac
 npm run build:linux
 ```
 
-Das Installationsskript von Electron ist über `allowScripts` in `package.json` freigegeben.
+Plattformpakete auf dem jeweiligen Betriebssystem bauen. Das Electron-Installationsskript ist in `package.json` über `allowScripts` freigegeben.
 
-| Verzeichnis    | Zweck                                           |
-| -------------- | ----------------------------------------------- |
-| `src/main`     | Fenster, Systemaktionen, Daten, Git und Updates |
-| `src/preload`  | Brücke zwischen Oberfläche und Hauptprozess     |
-| `src/renderer` | Benutzeroberfläche                              |
-| `src/shared`   | Gemeinsame Typen, Schemas und Hilfsfunktionen   |
-| `build`        | Symbole und Build-Ressourcen                    |
-| `out` / `dist` | Kompilierte Dateien / Installer; nicht in Git   |
+## 🔐 Daten und Updates
 
-## 🚀 Releases
+Projekte und Einstellungen werden lokal gespeichert; unter Windows lautet die Datendatei `%APPDATA%\Hangar\launcher-data.json`. Der Entwicklermodus bietet Datenexport und -import, Anwendungsinformationen und eine Vorschau des Willkommensbildschirms. Skripteinträge werden exportiert, die Dateien müssen separat übertragen werden.
 
-Ein zu `package.json` passender `v*`-Tag startet den [Release-Workflow](../.github/workflows/release.yml). Er erstellt Pakete und einen Entwurf zur manuellen Prüfung und Veröffentlichung. Das Badge zeigt den letzten Lauf dieses Workflows.
+Das Löschen eines Projekts, Ordners oder Skripteintrags lässt sich sieben Sekunden lang rückgängig machen. Das Verschieben einer ausgewählten Skriptdatei in den Papierkorb wird entsprechend verzögert.
 
-Für die nächste Alpha aktualisiert `npm version prerelease --preid alpha` die Version und erstellt einen Commit und Tag. Commit und Tag werden separat gepusht.
+Updates lassen sich manuell oder automatisch prüfen; automatischer Download und frühe Versionen sind einstellbar. Auf macOS werden neue Versionen manuell installiert. Installer und Updates benötigen weitere plattformübergreifende Tests.
 
-## 🔐 Daten und Sicherheit
+Unter Windows werden Aktivitätsanzeigen lokal aus IDE-Fenstertiteln und Prozessargumenten ermittelt; nicht jedes Fenster und jeder Prozess wird erkannt. Der Electron-Renderer läuft in einer Sandbox und nutzt für Systemzugriffe eine Preload-Brücke.
 
-Daten werden lokal gespeichert; unter Windows in `%APPDATA%\Hangar\launcher-data.json`. Der Entwicklermodus bietet Export, Import und Anwendungsinformationen. Vor Umzug oder Update eine Sicherung erstellen. Der Electron-Renderer läuft in einer Sandbox; Systemzugriffe erfolgen über die Preload-Brücke. Git-Status wird lokal geprüft; Updateprüfungen kontaktieren GitHub und sind abschaltbar.
+## 🤝 Feedback und Mitwirkung
 
-Im Entwicklermodus lässt sich auch der Willkommensbildschirm des ersten Starts anzeigen.
+Fehler gefunden, eine Idee oder ein Skript für den Katalog? Eröffne ein [Issue](https://github.com/yavabit/hangar/issues) oder einen [Pull Request](https://github.com/yavabit/hangar/pulls).
 
 ## 📄 Lizenz
 
