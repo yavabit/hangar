@@ -54,6 +54,29 @@ export default defineConfig({
         "@shared": resolve("src/renderer/src/shared"),
       },
     },
-    plugins: [react()],
+    plugins: [
+      react(),
+      {
+        name: "splash-version",
+        transformIndexHtml: {
+          order: "pre",
+          handler(html) {
+            const version = readPackage(resolve("package.json")).version;
+            const escaped = version.replace(
+              /[&<>"']/g,
+              (character) =>
+                ({
+                  "&": "&amp;",
+                  "<": "&lt;",
+                  ">": "&gt;",
+                  '"': "&quot;",
+                  "'": "&#39;",
+                })[character] ?? character,
+            );
+            return html.replace("%HANGAR_VERSION%", escaped);
+          },
+        },
+      },
+    ],
   },
 });

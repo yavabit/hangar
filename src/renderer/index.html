@@ -98,6 +98,13 @@
         animation: splash-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both;
       }
 
+      .splash__version {
+        color: var(--splash-text);
+        font-size: 12px;
+        opacity: 0.7;
+        margin-top: -10px;
+      }
+
       .splash__progress {
         position: relative;
         width: 160px;
@@ -156,6 +163,7 @@
     <div id="splash" class="splash" role="status" aria-live="polite">
       <img class="splash__logo" src="/src/shared/assets/logo/logo.svg" alt="" />
       <div class="splash__title">Hangar</div>
+      <div class="splash__version">v%HANGAR_VERSION%</div>
       <div class="splash__progress"></div>
       <div class="splash__status">Выкатываем проекты…</div>
     </div>

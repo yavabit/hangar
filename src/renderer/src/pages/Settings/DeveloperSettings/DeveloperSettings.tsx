@@ -4,6 +4,7 @@ import {
   Bug,
   Download,
   FolderOpen,
+  Image,
   Power,
   RotateCw,
   Sparkles,
@@ -18,6 +19,7 @@ import { getIpcErrorMessage } from "@renderer/shared/utils/ipcError";
 import { useUiStore } from "@renderer/store/ui.store";
 import { useAppStore } from "@renderer/store/app.store";
 import { DevInfoCard } from "./DevInfoCard";
+import { previewSplash } from "@renderer/app/splash";
 
 type ToolProps = {
   icon: ReactNode;
@@ -203,6 +205,12 @@ export const DeveloperSettings: FC = () => {
                 setOnboardingPreview(true);
                 navigate("/");
               }}
+            />
+            <Tool
+              icon={<Image size={16} />}
+              title="Показать загрузку"
+              text="Просмотр экрана запуска"
+              onClick={previewSplash}
             />
             <Tool
               icon={<RotateCw size={16} />}
