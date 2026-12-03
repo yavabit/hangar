@@ -2,13 +2,107 @@ import { app, dialog, shell } from "electron";
 import { trustedIpcMain as ipcMain } from "./trustedIpc";
 import { promises as fs } from "fs";
 import { createHash } from "crypto";
-import { dirname, extname, isAbsolute } from "path";
+import { dirname, extname, isAbsolute, join } from "path";
 import { ScriptSchema, type Script } from "../../shared/schemas/store.schema";
 import { resolveAliasPath } from "../../shared/utils/pathAliases";
 import { SettingsStorage } from "../storage/settings.storage";
 import { store } from "../storage/store";
 import { ProjectService } from "../services/projects.service";
 import { validateSender } from "./validateSender";
+import { sendToRenderer } from "../window";
+import { loadScriptCatalog } from "../services/scriptCatalog.service";
+import { registerUndo, snapshot } from "../services/undo.service";
+
+const runningScripts = new Map<string, number>();
+const publishRunning = (): void =>
+  sendToRenderer("scripts:running", [...runningScripts.keys()]);
+const updateRunning = (id: string, delta: number): void => {
+  const count = (runningScripts.get(id) ?? 0) + delta;
+  if (count > 0) runningScripts.set(id, count);
+  else runningScripts.delete(id);
+  publishRunning();
+};
+
+async function runTracked(
+  id: string,
+  cwd: string,
+  consoleName: string,
+  command: string,
+  closeAfter: boolean,
+): Promise<void> {
+  const directory = await fs.mkdtemp(
+    join(app.getPath("temp"), "hangar-script-"),
+  );
+  const marker = join(directory, "finished");
+  const started = join(directory, "started");
+  const psMarker = marker.replace(/'/g, "''");
+  const shellPath = (path: string): string =>
+    (process.platform === "win32" ? path.replace(/\\/g, "/") : path).replace(
+      /'/g,
+      "'\\''",
+    );
+  const bashMarker = shellPath(marker);
+  const bashStarted = shellPath(started);
+  const wrapped =
+    process.platform !== "win32"
+      ? `hangar_finish() { printf done > '${bashMarker}'; }; trap hangar_finish EXIT; printf '%s' "$$" > '${bashStarted}';\n${command}\nhangar_finish; trap - EXIT`
+      : consoleName === "powershell"
+        ? `try { ${command} } finally { [IO.File]::WriteAllText('${psMarker}', 'done') }`
+        : consoleName === "cmd"
+          ? `${command}\r\n>"${marker}" echo done`
+          : `${command}\nprintf done > '${bashMarker}'`;
+  updateRunning(id, 1);
+  let pid: number | undefined;
+  try {
+    pid = await ProjectService.openTerminalWithCommand(
+      cwd,
+      consoleName,
+      wrapped,
+      closeAfter,
+    );
+  } catch (error) {
+    updateRunning(id, -1);
+    await fs.rmdir(directory).catch(() => undefined);
+    throw error;
+  }
+  let checking = false;
+  let stopped = false;
+  const deadline = Date.now() + 30000;
+  const timer = setInterval(() => {
+    if (checking || stopped) return;
+    checking = true;
+    void (async () => {
+      try {
+        const finished = await fs.stat(marker).then(
+          () => true,
+          () => false,
+        );
+        if (!pid && process.platform !== "win32") {
+          const value = await fs.readFile(started, "utf8").catch(() => "");
+          if (/^[1-9]\d*$/.test(value)) pid = Number(value);
+        }
+        let closed = false;
+        if (pid) {
+          try {
+            process.kill(pid, 0);
+          } catch (error) {
+            closed = (error as NodeJS.ErrnoException).code === "ESRCH";
+          }
+        }
+        if (!finished && !closed && (pid || Date.now() < deadline)) return;
+        stopped = true;
+        clearInterval(timer);
+        updateRunning(id, -1);
+        await fs.unlink(marker).catch(() => undefined);
+        await fs.unlink(started).catch(() => undefined);
+        await fs.rmdir(directory).catch(() => undefined);
+      } finally {
+        checking = false;
+      }
+    })();
+  }, 1000);
+  timer.unref();
+}
 
 const getScripts = (): Script[] => store.get("scripts") ?? [];
 
@@ -57,9 +151,17 @@ const readScript = async (
 };
 
 export function registerScriptsIpc(): void {
+  ipcMain.handle("scripts:catalog", (event) => {
+    validateSender(event);
+    return loadScriptCatalog();
+  });
   ipcMain.handle("scripts:getAll", (event) => {
     validateSender(event);
     return getScripts();
+  });
+  ipcMain.handle("scripts:getRunning", (event) => {
+    validateSender(event);
+    return [...runningScripts.keys()];
   });
   ipcMain.handle("scripts:selectFile", async (event) => {
     validateSender(event);
@@ -71,17 +173,20 @@ export function registerScriptsIpc(): void {
     });
     return result.canceled ? null : result.filePaths[0];
   });
-  ipcMain.handle("scripts:selectNewFile", async (event) => {
+  ipcMain.handle("scripts:selectNewFile", async (event, type: unknown) => {
     validateSender(event);
+    if (typeof type !== "string" || !["bat", "cmd", "ps1", "sh"].includes(type))
+      throw new Error("Неподдерживаемый тип скрипта");
     const result = await dialog.showSaveDialog({
       title: "Создать скрипт",
       defaultPath: app.getPath("documents"),
-      filters:
-        process.platform === "win32"
-          ? [{ name: "Скрипты Windows", extensions: ["bat", "cmd", "ps1"] }]
-          : [{ name: "Shell-скрипты", extensions: ["sh"] }],
+      filters: [{ name: `Скрипт ${type.toUpperCase()}`, extensions: [type] }],
     });
     return result.canceled ? null : (result.filePath ?? null);
+  });
+  ipcMain.handle("scripts:defaultDirectory", (event) => {
+    validateSender(event);
+    return join(app.getPath("documents"), "Hangar", "Scripts");
   });
   ipcMain.handle("scripts:readContent", async (event, id: string) => {
     validateSender(event);
@@ -110,9 +215,13 @@ export function registerScriptsIpc(): void {
         throw new Error(
           "Файл изменился вне Hangar. Откройте редактор заново, чтобы не перезаписать изменения.",
         );
-      const data = Buffer.from((bom ? "\ufeff" : "") + content, "utf8");
+      const useBom =
+        bom ||
+        (process.platform === "win32" &&
+          extname(file).toLowerCase() === ".ps1");
+      const data = Buffer.from((useBom ? "\ufeff" : "") + content, "utf8");
       await fs.writeFile(file, data);
-      return { content, revision: hash(data), bom };
+      return { content, revision: hash(data), bom: useBom };
     },
   );
   ipcMain.handle(
@@ -128,7 +237,19 @@ export function registerScriptsIpc(): void {
         Buffer.byteLength(content) > maxScriptSize
       )
         throw new Error("Недопустимые данные скрипта");
-      await fs.writeFile(file, content, { encoding: "utf8", flag: "wx" });
+      const defaultDirectory = join(
+        app.getPath("documents"),
+        "Hangar",
+        "Scripts",
+      );
+      if (dirname(file) === defaultDirectory)
+        await fs.mkdir(defaultDirectory, { recursive: true });
+      const useBom =
+        process.platform === "win32" && extname(file).toLowerCase() === ".ps1";
+      await fs.writeFile(file, (useBom ? "\ufeff" : "") + content, {
+        encoding: "utf8",
+        flag: "wx",
+      });
       return persist([...getScripts(), script]);
     },
   );
@@ -144,15 +265,58 @@ export function registerScriptsIpc(): void {
     const extension = extname(script.path).toLowerCase();
     if (![".bat", ".cmd", ".ps1", ".sh"].includes(extension))
       throw new Error("Неподдерживаемый тип скрипта");
+    const current = getScripts().find((item) => item.id === script.id);
     return persist([
       ...getScripts().filter((item) => item.id !== script.id),
-      script,
+      {
+        ...script,
+        lastRunAt: current?.lastRunAt,
+        catalogId: current?.catalogId ?? script.catalogId,
+      },
     ]);
   });
-  ipcMain.handle("scripts:remove", (event, id: string) => {
-    validateSender(event);
-    return persist(getScripts().filter((item) => item.id !== id));
-  });
+  ipcMain.handle(
+    "scripts:remove",
+    async (event, id: string, trashFile = false) => {
+      validateSender(event);
+      const before = snapshot();
+      const script = findScript(id);
+      let commit: (() => Promise<void>) | undefined;
+      if (trashFile === true) {
+        const file = resolvePath(script.path);
+        checkFile(file);
+        if (
+          getScripts().some(
+            (script) =>
+              script.id !== id &&
+              resolvePath(script.path).toLowerCase() === file.toLowerCase(),
+          )
+        )
+          throw new Error("Этот файл используется другой записью скрипта");
+        const original = await fs.lstat(file);
+        commit = async () => {
+          try {
+            const current = await fs.lstat(file);
+            if (
+              current.ino !== original.ino ||
+              current.size !== original.size ||
+              current.mtimeMs !== original.mtimeMs
+            )
+              throw new Error(
+                "Файл изменился после удаления записи; он оставлен на диске",
+              );
+            await shell.trashItem(file);
+          } catch (error) {
+            if (!getScripts().some((item) => item.id === id))
+              persist([...getScripts(), script]);
+            throw error;
+          }
+        };
+      }
+      const scripts = persist(getScripts().filter((item) => item.id !== id));
+      return { scripts, undoToken: registerUndo(before, commit) };
+    },
+  );
   ipcMain.handle("scripts:openFolder", async (event, id: string) => {
     validateSender(event);
     const file = resolvePath(findScript(id).path);
@@ -171,6 +335,7 @@ export function registerScriptsIpc(): void {
     if (!(await fs.stat(cwd).catch(() => null))?.isDirectory())
       throw new Error("Рабочая папка не найдена");
     const extension = extname(file).toLowerCase();
+    const parameters = script.parameters ?? [];
     let command: string;
     let consoleName: string;
     if (process.platform === "win32" && [".bat", ".cmd"].includes(extension)) {
@@ -178,17 +343,36 @@ export function registerScriptsIpc(): void {
         throw new Error(
           "Путь скрипта содержит неподдерживаемые для CMD символы",
         );
-      command = `call "${file}"`;
+      if (parameters.some(({ value }) => /[%!"\r\n]/.test(value)))
+        throw new Error(
+          "Параметры CMD не поддерживают символы %, !, кавычки и переносы строк",
+        );
+      command = `call "${file}"${parameters.map(({ value }) => ` "${value}"`).join("")}`;
       consoleName = "cmd";
     } else if (process.platform === "win32" && extension === ".ps1") {
-      command = `& '${file.replace(/'/g, "''")}'`;
+      command = `& '${file.replace(/'/g, "''")}'${parameters.map(({ name, value }) => ` -${name} '${value.replace(/'/g, "''")}'`).join("")}`;
       consoleName = "powershell";
-    } else if (process.platform !== "win32" && extension === ".sh") {
-      command = `/bin/bash '${file.replace(/'/g, "'\\''")}'`;
+    } else if (extension === ".sh") {
+      const shellPath =
+        process.platform === "win32" ? file.replace(/\\/g, "/") : file;
+      command = `bash '${shellPath.replace(/'/g, "'\\''")}'${parameters.map(({ value }) => ` '${value.replace(/'/g, "'\\''")}'`).join("")}`;
       consoleName = "bash";
     } else {
       throw new Error("Этот тип скрипта не поддерживается на текущей системе");
     }
-    await ProjectService.openTerminalWithCommand(cwd, consoleName, command);
+    await runTracked(
+      id,
+      cwd,
+      consoleName,
+      command,
+      script.closeAfterRun === true,
+    );
+    persist(
+      getScripts().map((item) =>
+        item.id === id
+          ? { ...item, lastRunAt: new Date().toISOString() }
+          : item,
+      ),
+    );
   });
 }

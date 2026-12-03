@@ -7,6 +7,7 @@ import {
   Modal,
   Select,
   Space,
+  Switch,
   Typography,
 } from "antd";
 import {
@@ -16,15 +17,19 @@ import {
   Play,
   Plus,
   Trash2,
+  Store,
 } from "lucide-react";
 import type { Script } from "@schemas/store.schema";
 import { PageHeader } from "@renderer/shared/components/PageHeader/PageHeader";
 import { EmptyState } from "@renderer/shared/components/EmptyState/EmptyState";
 import { getIpcErrorMessage } from "@renderer/shared/utils/ipcError";
 import { useAppStore } from "@renderer/store/app.store";
+import { useUndoStore } from "@renderer/store/undo.store";
 import { CardShell } from "@renderer/shared/components/UI/CardShell/CardShell";
 import { CardAction } from "@renderer/shared/components/UI/CardAction/CardAction";
 import { ScriptEditor } from "./ScriptEditor";
+import { ScriptParameters } from "./ScriptParameters";
+import { ScriptCatalog } from "./ScriptCatalog";
 import "./Scripts.scss";
 
 type ScriptForm = Omit<Script, "id">;
@@ -36,6 +41,8 @@ type EditorState = {
   bom: boolean;
   isNew: boolean;
   crlf: boolean;
+  scriptType: string;
+  defaultDirectory: string;
 };
 
 const parentPath = (path: string): string => {
@@ -47,39 +54,59 @@ const parentPath = (path: string): string => {
 export const Scripts: FC = () => {
   const platform = useAppStore((state) => state.window.platform);
   const [scripts, setScripts] = useState<Script[]>([]);
+  const [runningScripts, setRunningScripts] = useState<string[]>([]);
   const [editing, setEditing] = useState<Script | "new" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState("");
   const [extension, setExtension] = useState("all");
+  const [sort, setSort] = useState("recent");
   const [editor, setEditor] = useState<EditorState | null>(null);
+  const [catalogOpen, setCatalogOpen] = useState(false);
   const [editorError, setEditorError] = useState<string | null>(null);
   const [form] = Form.useForm<ScriptForm>();
   const [modal, context] = Modal.useModal();
 
   const filteredScripts = useMemo(() => {
     const search = query.trim().toLocaleLowerCase();
-    return scripts.filter((script) => {
-      const matchesType =
-        extension === "all" ||
-        script.path.toLowerCase().endsWith(`.${extension}`);
-      return (
-        matchesType &&
-        [
-          script.name,
-          script.description,
-          script.path,
-          script.workingDirectory,
-        ].some((value) => value?.toLocaleLowerCase().includes(search))
+    return scripts
+      .filter((script) => {
+        const matchesType =
+          extension === "all" ||
+          script.path.toLowerCase().endsWith(`.${extension}`);
+        return (
+          matchesType &&
+          [
+            script.name,
+            script.description,
+            script.path,
+            script.workingDirectory,
+          ].some((value) => value?.toLocaleLowerCase().includes(search))
+        );
+      })
+      .sort((a, b) =>
+        sort === "recent"
+          ? (Date.parse(b.lastRunAt ?? "") || 0) -
+              (Date.parse(a.lastRunAt ?? "") || 0) ||
+            a.name.localeCompare(b.name, "ru")
+          : a.name.localeCompare(b.name, "ru"),
       );
-    });
-  }, [scripts, query, extension]);
+  }, [scripts, query, extension, sort]);
 
   useEffect(() => {
     let active = true;
     const unsubscribe = window.api.scripts.onChanged((items) =>
       setScripts(items),
     );
+    const unsubscribeRunning = window.api.scripts.onRunning(setRunningScripts);
+    void window.api.scripts
+      .getRunning()
+      .then((items) => {
+        if (active) setRunningScripts(items);
+      })
+      .catch((e: unknown) => {
+        if (active) setError(getIpcErrorMessage(e));
+      });
     void window.api.scripts
       .getAll()
       .then((items) => {
@@ -91,6 +118,7 @@ export const Scripts: FC = () => {
     return () => {
       active = false;
       unsubscribe();
+      unsubscribeRunning();
     };
   }, []);
 
@@ -114,7 +142,7 @@ export const Scripts: FC = () => {
     }
   };
 
-  const save = async (): Promise<void> => {
+  const save = async (runAfter = false): Promise<void> => {
     let values: ScriptForm;
     try {
       values = await form.validateFields();
@@ -128,6 +156,7 @@ export const Scripts: FC = () => {
       setScripts(await window.api.scripts.save({ id, ...values }));
       setEditing(null);
       setError(null);
+      if (runAfter) await window.api.scripts.run(id);
     } catch (e) {
       setError(getIpcErrorMessage(e));
     } finally {
@@ -142,6 +171,15 @@ export const Scripts: FC = () => {
     } catch (e) {
       setError(getIpcErrorMessage(e));
     }
+  };
+
+  const removeScript = async (id: string, trashFile = false): Promise<void> => {
+    const result = await window.api.scripts.remove(id, trashFile);
+    setScripts(result.scripts);
+    useUndoStore.getState().add({
+      token: result.undoToken,
+      label: trashFile ? "Скрипт будет перемещён в корзину" : "Скрипт удалён",
+    });
   };
 
   const edit = (script: Script | "new"): void => {
@@ -163,6 +201,8 @@ export const Scripts: FC = () => {
         original: content,
         crlf: file.content.includes("\r\n"),
         isNew: false,
+        scriptType: script.path.split(".").pop()?.toLowerCase() || "sh",
+        defaultDirectory: "",
       });
       setEditorError(null);
     } catch (e) {
@@ -173,19 +213,13 @@ export const Scripts: FC = () => {
   const createScript = async (): Promise<void> => {
     setError(null);
     try {
-      const path = await window.api.scripts.selectNewFile();
-      if (!path) return;
-      const name =
-        path
-          .split(/[\\/]/)
-          .pop()
-          ?.replace(/\.[^.]+$/, "") || "Скрипт";
+      const directory = await window.api.scripts.defaultDirectory();
       setEditor({
         script: {
           id: crypto.randomUUID(),
-          name,
-          path,
-          workingDirectory: parentPath(path),
+          name: "",
+          path: "",
+          workingDirectory: directory,
         },
         content: "",
         original: "",
@@ -193,6 +227,8 @@ export const Scripts: FC = () => {
         bom: false,
         crlf: platform === "win32",
         isNew: true,
+        scriptType: platform === "win32" ? "bat" : "sh",
+        defaultDirectory: directory,
       });
       setEditorError(null);
     } catch (e) {
@@ -212,7 +248,7 @@ export const Scripts: FC = () => {
     } else setEditor(null);
   };
 
-  const saveEditor = async (): Promise<void> => {
+  const saveEditor = async (runAfter = false): Promise<void> => {
     if (!editor) return;
     setBusy(true);
     setEditorError(null);
@@ -220,9 +256,33 @@ export const Scripts: FC = () => {
       const content = editor.crlf
         ? editor.content.replace(/\n/g, "\r\n")
         : editor.content;
-      if (editor.isNew)
-        setScripts(await window.api.scripts.createFile(editor.script, content));
-      else
+      if (editor.isNew) {
+        const name = editor.script.name.trim();
+        if (!name) throw new Error("Введите название скрипта");
+        const safeName = name
+          .replace(/[\\/:*?"<>|]/g, "_")
+          .replace(/[. ]+$/, "");
+        if (!safeName) throw new Error("Введите корректное название скрипта");
+        const separator = editor.defaultDirectory.includes("\\") ? "\\" : "/";
+        const path =
+          editor.script.path ||
+          `${editor.defaultDirectory}${separator}${safeName}.${editor.scriptType}`;
+        const finalPath = /\.(bat|cmd|ps1|sh)$/i.test(path)
+          ? path.replace(/\.(bat|cmd|ps1|sh)$/i, `.${editor.scriptType}`)
+          : `${path}.${editor.scriptType}`;
+        setScripts(
+          await window.api.scripts.createFile(
+            {
+              ...editor.script,
+              name,
+              path: finalPath,
+              workingDirectory:
+                editor.script.workingDirectory || parentPath(finalPath),
+            },
+            content,
+          ),
+        );
+      } else
         await window.api.scripts.writeContent(
           editor.script.id,
           content,
@@ -230,6 +290,10 @@ export const Scripts: FC = () => {
           editor.bom,
         );
       setEditor(null);
+      if (runAfter && editor.isNew)
+        await window.api.scripts
+          .run(editor.script.id)
+          .catch((e: unknown) => setError(getIpcErrorMessage(e)));
     } catch (e) {
       setEditorError(getIpcErrorMessage(e));
     } finally {
@@ -264,11 +328,25 @@ export const Scripts: FC = () => {
             })),
           ]}
         />
+        <Select
+          aria-label="Сортировка"
+          value={sort}
+          onChange={setSort}
+          options={[
+            { value: "recent", label: "Недавно запущенные" },
+            { value: "name", label: "По названию" },
+          ]}
+        />
+      </div>
+      <div className="scripts-page__actions">
         <Button
           icon={<FileCode2 size={15} />}
           onClick={() => void createScript()}
         >
           Создать скрипт
+        </Button>
+        <Button icon={<Store size={15} />} onClick={() => setCatalogOpen(true)}>
+          Каталог скриптов
         </Button>
         <Button
           type="primary"
@@ -331,31 +409,87 @@ export const Scripts: FC = () => {
                     title="Удалить"
                     icon={<Trash2 size={15} />}
                     variant="danger"
-                    onClick={() =>
-                      modal.confirm({
+                    onClick={() => {
+                      const confirmation = modal.confirm({
                         title: `Удалить «${script.name}»?`,
+                        width: 520,
                         content:
-                          "Запись удалится из Hangar, файл останется на диске.",
-                        okText: "Удалить",
-                        cancelText: "Отмена",
-                        okButtonProps: { danger: true },
-                        onOk: () =>
-                          act(async () =>
-                            setScripts(
-                              await window.api.scripts.remove(script.id),
-                            ),
-                          ),
-                      })
-                    }
+                          "Удалить только запись или также переместить файл в корзину?",
+                        footer: (
+                          <div className="scripts-page__delete-actions">
+                            <Button onClick={() => confirmation.destroy()}>
+                              Отмена
+                            </Button>
+                            <Button
+                              danger
+                              onClick={() => {
+                                confirmation.destroy();
+                                void act(() => removeScript(script.id));
+                              }}
+                            >
+                              Только запись
+                            </Button>
+                            <Button
+                              danger
+                              type="primary"
+                              onClick={() => {
+                                confirmation.destroy();
+                                void act(() => removeScript(script.id, true));
+                              }}
+                            >
+                              Удалить запись и файл
+                            </Button>
+                          </div>
+                        ),
+                      });
+                    }}
                   />
                 </>
               }
             >
-              <div className="scripts-page__title">{script.name}</div>
-              {script.description && <p>{script.description}</p>}
-              <code title={script.path}>{script.path}</code>
-              <Typography.Text type="secondary">
-                Рабочая папка: {script.workingDirectory}
+              <div className="scripts-page__title">
+                <span className="scripts-page__name" title={script.name}>
+                  {script.name}
+                </span>
+                {script.catalogId && (
+                  <Store
+                    size={14}
+                    aria-label="Из каталога"
+                    className="scripts-page__catalog-mark"
+                  />
+                )}
+                {runningScripts.includes(script.id) && (
+                  <span className="scripts-page__running">
+                    <span /> Выполняется
+                  </span>
+                )}
+              </div>
+              <div className="scripts-page__type">
+                {script.path.split(".").pop()?.toUpperCase() || "СКРИПТ"}
+              </div>
+              {script.description && (
+                <p title={script.description}>{script.description}</p>
+              )}
+              <div className="scripts-page__paths">
+                <div className="scripts-page__path-row" title={script.path}>
+                  <FileCode2 size={14} />
+                  <span>{script.path}</span>
+                </div>
+                <div
+                  className="scripts-page__path-row"
+                  title={`Рабочая папка: ${script.workingDirectory}`}
+                >
+                  <FolderOpen size={14} />
+                  <span>{script.workingDirectory}</span>
+                </div>
+              </div>
+              <Typography.Text
+                type="secondary"
+                className="scripts-page__last-run"
+              >
+                {script.lastRunAt
+                  ? `Запущен: ${new Date(script.lastRunAt).toLocaleString("ru-RU")}`
+                  : "Ещё не запускался"}
               </Typography.Text>
             </CardShell>
           ))}
@@ -367,6 +501,41 @@ export const Scripts: FC = () => {
           description="Попробуйте изменить поиск или фильтр."
         />
       )}
+      {catalogOpen && (
+        <ScriptCatalog
+          open={catalogOpen}
+          platform={platform}
+          onClose={() => setCatalogOpen(false)}
+          onSelect={(entry) => {
+            setCatalogOpen(false);
+            setError(null);
+            void window.api.scripts
+              .defaultDirectory()
+              .then((directory) => {
+                setEditor({
+                  script: {
+                    id: crypto.randomUUID(),
+                    name: entry.name,
+                    description: entry.description,
+                    catalogId: entry.id,
+                    path: "",
+                    workingDirectory: directory,
+                  },
+                  content: entry.content,
+                  original: "",
+                  revision: "",
+                  bom: false,
+                  isNew: true,
+                  crlf: platform === "win32",
+                  scriptType: entry.type,
+                  defaultDirectory: directory,
+                });
+                setEditorError(null);
+              })
+              .catch((e: unknown) => setError(getIpcErrorMessage(e)));
+          }}
+        />
+      )}
       <Modal
         title={editor?.isNew ? "Создать скрипт" : "Редактировать содержимое"}
         open={editor !== null}
@@ -375,7 +544,25 @@ export const Scripts: FC = () => {
         okText="Сохранить"
         cancelText="Отмена"
         confirmLoading={busy}
+        footer={
+          editor?.isNew ? (
+            <>
+              <Button onClick={closeEditor}>Отмена</Button>
+              <Button loading={busy} onClick={() => void saveEditor()}>
+                Сохранить
+              </Button>
+              <Button
+                type="primary"
+                loading={busy}
+                onClick={() => void saveEditor(true)}
+              >
+                Сохранить и запустить
+              </Button>
+            </>
+          ) : undefined
+        }
         width={800}
+        styles={{ body: { maxHeight: "70vh", overflowY: "auto" } }}
         destroyOnHidden
       >
         {editorError && (
@@ -388,14 +575,192 @@ export const Scripts: FC = () => {
         )}
         {editor && (
           <>
+            {editor.isNew && (
+              <Form layout="vertical">
+                <Form.Item label="Название" required>
+                  <Input
+                    value={editor.script.name}
+                    onChange={(event) =>
+                      setEditor({
+                        ...editor,
+                        script: { ...editor.script, name: event.target.value },
+                      })
+                    }
+                  />
+                </Form.Item>
+                <Form.Item label="Описание">
+                  <Input
+                    value={editor.script.description || ""}
+                    onChange={(event) =>
+                      setEditor({
+                        ...editor,
+                        script: {
+                          ...editor.script,
+                          description: event.target.value,
+                        },
+                      })
+                    }
+                  />
+                </Form.Item>
+                <Form.Item label="Тип скрипта">
+                  <Select
+                    value={editor.scriptType}
+                    options={(platform === "win32"
+                      ? ["bat", "cmd", "ps1", "sh"]
+                      : ["sh"]
+                    ).map((value) => ({ value, label: value.toUpperCase() }))}
+                    onChange={(scriptType) =>
+                      setEditor({
+                        ...editor,
+                        scriptType,
+                        script: {
+                          ...editor.script,
+                          path: !editor.script.path
+                            ? ""
+                            : /\.(bat|cmd|ps1|sh)$/i.test(editor.script.path)
+                              ? editor.script.path.replace(
+                                  /\.(bat|cmd|ps1|sh)$/i,
+                                  `.${scriptType}`,
+                                )
+                              : `${editor.script.path}.${scriptType}`,
+                        },
+                      })
+                    }
+                  />
+                </Form.Item>
+                <Form.Item
+                  label="Файл"
+                  extra={`Необязательно. По умолчанию: ${editor.defaultDirectory}`}
+                >
+                  <Space.Compact block>
+                    <Input
+                      value={editor.script.path}
+                      placeholder="Путь по умолчанию"
+                      onChange={(event) => {
+                        const path = event.target.value;
+                        const type = path
+                          .match(/\.(bat|cmd|ps1|sh)$/i)?.[1]
+                          .toLowerCase();
+                        setEditor({
+                          ...editor,
+                          scriptType: type || editor.scriptType,
+                          script: {
+                            ...editor.script,
+                            path,
+                          },
+                        });
+                      }}
+                    />
+                    <Button
+                      onClick={() => {
+                        void window.api.scripts
+                          .selectNewFile(editor.scriptType)
+                          .then((path) => {
+                            if (!path) return;
+                            const type = path
+                              .match(/\.(bat|cmd|ps1|sh)$/i)?.[1]
+                              .toLowerCase();
+                            setEditor({
+                              ...editor,
+                              scriptType: type || editor.scriptType,
+                              script: {
+                                ...editor.script,
+                                path,
+                                workingDirectory: parentPath(path),
+                                name:
+                                  editor.script.name ||
+                                  path
+                                    .split(/[\\/]/)
+                                    .pop()
+                                    ?.replace(/\.[^.]+$/, "") ||
+                                  "",
+                              },
+                            });
+                          })
+                          .catch((e: unknown) =>
+                            setEditorError(getIpcErrorMessage(e)),
+                          );
+                      }}
+                    >
+                      Обзор
+                    </Button>
+                  </Space.Compact>
+                </Form.Item>
+                <Form.Item label="Рабочая папка">
+                  <Space.Compact block>
+                    <Input
+                      value={editor.script.workingDirectory}
+                      onChange={(event) =>
+                        setEditor({
+                          ...editor,
+                          script: {
+                            ...editor.script,
+                            workingDirectory: event.target.value,
+                          },
+                        })
+                      }
+                    />
+                    <Button
+                      onClick={() => {
+                        void window.api.fileSystem
+                          .selectFolder(editor.script.workingDirectory)
+                          .then((path) => {
+                            if (path)
+                              setEditor({
+                                ...editor,
+                                script: {
+                                  ...editor.script,
+                                  workingDirectory: path,
+                                },
+                              });
+                          })
+                          .catch((e: unknown) =>
+                            setEditorError(getIpcErrorMessage(e)),
+                          );
+                      }}
+                    >
+                      Обзор
+                    </Button>
+                  </Space.Compact>
+                </Form.Item>
+                <Form.Item label="Параметры">
+                  <ScriptParameters
+                    value={editor.script.parameters}
+                    onChange={(parameters) =>
+                      setEditor({
+                        ...editor,
+                        script: { ...editor.script, parameters },
+                      })
+                    }
+                  />
+                </Form.Item>
+                <Form.Item label="Закрывать после выполнения">
+                  <Switch
+                    checked={editor.script.closeAfterRun ?? false}
+                    onChange={(closeAfterRun) =>
+                      setEditor({
+                        ...editor,
+                        script: { ...editor.script, closeAfterRun },
+                      })
+                    }
+                  />
+                </Form.Item>
+              </Form>
+            )}
             <Typography.Paragraph
               type="secondary"
               ellipsis={{ tooltip: editor.script.path }}
             >
-              {editor.script.path}
+              {editor.isNew
+                ? `Содержимое (${editor.scriptType.toUpperCase()})`
+                : `${editor.script.path} · ${editor.scriptType.toUpperCase()}`}
             </Typography.Paragraph>
             <ScriptEditor
-              path={editor.script.path}
+              path={
+                editor.isNew
+                  ? `script.${editor.scriptType}`
+                  : editor.script.path
+              }
               value={editor.content}
               onChange={(content) => setEditor({ ...editor, content })}
             />
@@ -410,6 +775,23 @@ export const Scripts: FC = () => {
         okText="Сохранить"
         cancelText="Отмена"
         confirmLoading={busy}
+        footer={
+          editing === "new" ? (
+            <>
+              <Button onClick={() => setEditing(null)}>Отмена</Button>
+              <Button loading={busy} onClick={() => void save()}>
+                Сохранить
+              </Button>
+              <Button
+                type="primary"
+                loading={busy}
+                onClick={() => void save(true)}
+              >
+                Сохранить и запустить
+              </Button>
+            </>
+          ) : undefined
+        }
         destroyOnHidden
       >
         {error && (
@@ -451,6 +833,16 @@ export const Scripts: FC = () => {
           <Form.Item name="description" label="Описание">
             <Input.TextArea autoSize={{ minRows: 1, maxRows: 3 }} />
           </Form.Item>
+          <Form.Item name="parameters" label="Параметры">
+            <ScriptParameters />
+          </Form.Item>
+          <Form.Item
+            name="closeAfterRun"
+            label="Закрывать после выполнения"
+            valuePropName="checked"
+          >
+            <Switch />
+          </Form.Item>
           <Form.Item
             label="Рабочая папка"
             extra="Относительные пути в скрипте отсчитываются от этой папки."
@@ -486,7 +878,7 @@ export const Scripts: FC = () => {
           </Form.Item>
           <Typography.Text type="secondary">
             {platform === "win32"
-              ? "В Windows поддерживаются BAT, CMD и PS1."
+              ? "BAT и CMD запускаются в CMD, PS1 — в PowerShell, SH — в Bash (он должен быть доступен в PATH)."
               : "В macOS и Linux поддерживаются SH."}
           </Typography.Text>
         </Form>

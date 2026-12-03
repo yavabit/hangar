@@ -16,6 +16,7 @@ import { registerGitIpc } from "./ipc/git.ipc";
 import { registerDevIpc } from "./ipc/dev.ipc";
 import { registerUpdateIpc } from "./ipc/update.ipc";
 import { registerScriptsIpc } from "./ipc/scripts.ipc";
+import { finishPendingDeletions } from "./services/undo.service";
 import { store, validateStore } from "./storage/store";
 import { SettingsStorage } from "./storage/settings.storage";
 import { StatusService } from "./services/status.service";
@@ -147,7 +148,14 @@ if (!app.requestSingleInstanceLock()) {
     });
   });
 
-  app.on("before-quit", setQuitting);
+  let pendingQuit = false;
+  app.on("before-quit", (event) => {
+    if (pendingQuit) return;
+    event.preventDefault();
+    pendingQuit = true;
+    setQuitting();
+    void finishPendingDeletions().finally(() => app.quit());
+  });
 
   app.on("will-quit", () => {
     globalShortcut.unregisterAll();

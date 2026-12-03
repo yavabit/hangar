@@ -130,6 +130,7 @@ export type ImportOptions = {
 export type FolderRemoveResult = {
   folders: Folder[];
   projects: Project[];
+  undoToken: string;
 };
 
 export type OpenFolderResult = {
@@ -212,9 +213,15 @@ export type RuntimeInfo = {
 
 export interface ElectronApi {
   scripts: {
+    catalog: () => Promise<
+      import("../schemas/scriptCatalog.schema").CatalogEntry[]
+    >;
     getAll: () => Promise<Script[]>;
+    getRunning: () => Promise<string[]>;
+    onRunning: (callback: (ids: string[]) => void) => () => void;
     selectFile: () => Promise<string | null>;
-    selectNewFile: () => Promise<string | null>;
+    selectNewFile: (type: string) => Promise<string | null>;
+    defaultDirectory: () => Promise<string>;
     readContent: (
       id: string,
     ) => Promise<{ content: string; revision: string; bom: boolean }>;
@@ -226,7 +233,10 @@ export interface ElectronApi {
     ) => Promise<{ content: string; revision: string; bom: boolean }>;
     createFile: (script: Script, content: string) => Promise<Script[]>;
     save: (script: Script) => Promise<Script[]>;
-    remove: (id: string) => Promise<Script[]>;
+    remove: (
+      id: string,
+      trashFile?: boolean,
+    ) => Promise<{ scripts: Script[]; undoToken: string }>;
     run: (id: string) => Promise<void>;
     openFolder: (id: string) => Promise<void>;
     onChanged: (callback: (scripts: Script[]) => void) => () => void;
@@ -242,7 +252,7 @@ export interface ElectronApi {
     addMany: (projects: NewProject[]) => Promise<Project[]>;
     /** Добавляет найденные при импорте проекты, при необходимости создавая папки по структуре на диске */
     import: (items: ImportItem[], options: ImportOptions) => Promise<Project[]>;
-    remove: (id: string) => Promise<void>;
+    remove: (id: string) => Promise<string>;
     update: (id: string, data: Partial<Project>) => Promise<Project>;
     /** Открывает папку проекта в проводнике */
     openFolder: (id: string) => Promise<Project>;
@@ -294,6 +304,8 @@ export interface ElectronApi {
   };
 
   app: {
+    undoDeletion: (token: string) => Promise<void>;
+    onUndoError: (callback: (message: string) => void) => () => void;
     get: () => Promise<AppState>;
     /** Показывает отдельное окно быстрого поиска поверх всех окон */
     showPalette: () => Promise<void>;

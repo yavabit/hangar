@@ -1,4 +1,5 @@
 import { trustedIpcMain as ipcMain } from "./trustedIpc";
+import { registerUndo, snapshot } from "../services/undo.service";
 
 import { ProjectsStorage } from "../storage/projects.storage";
 import { ProjectSchema, type Project } from "../../shared/schemas/store.schema";
@@ -12,6 +13,7 @@ import type {
 import { FoldersStorage } from "../storage/folders.storage";
 import { ProjectService } from "../services/projects.service";
 import { StatusService } from "../services/status.service";
+import { ActivityService } from "../services/projectActivity.service";
 import { validateSender } from "./validateSender";
 
 const withDefaults = (project: NewProject): Omit<Project, "id"> =>
@@ -85,7 +87,9 @@ export function registerProjectsIpc(): void {
   );
 
   ipcMain.handle("projects:remove", (_, id: string) => {
+    const before = snapshot();
     ProjectsStorage.remove(id);
+    return registerUndo(before);
   });
 
   ipcMain.handle("projects:openFolder", (_, id: Project["id"]) => {
@@ -94,6 +98,7 @@ export function registerProjectsIpc(): void {
 
   ipcMain.handle("projects:openInIde", async (_, id: Project["id"]) => {
     const project = await ProjectService.openProjectInIde(id);
+    ActivityService.markIdeOpened(id);
     void StatusService.refreshProject(id);
     return project;
   });

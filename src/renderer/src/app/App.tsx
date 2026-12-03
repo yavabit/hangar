@@ -6,6 +6,7 @@ import { Router } from "./router";
 import { StyleWarmup } from "./StyleWarmup";
 import { getSplashRemainingTime, hideSplash } from "./splash";
 import { useAppSync } from "./useAppSync";
+import { UndoBar } from "@renderer/shared/components/UndoBar/UndoBar";
 
 function App(): React.JSX.Element | null {
   const load = useAppStore((s) => s.load);
@@ -55,6 +56,7 @@ function App(): React.JSX.Element | null {
     <>
       <div className="app-backdrop" />
       <StyleWarmup />
+      <UndoBar />
       <motion.div
         className="app"
         initial={{ y: 12 }}

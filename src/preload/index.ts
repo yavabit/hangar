@@ -15,19 +15,24 @@ const subscribe = <T>(
 
 const api: ElectronApi = {
   scripts: {
+    catalog: () => ipcRenderer.invoke("scripts:catalog"),
     getAll: () => ipcRenderer.invoke("scripts:getAll"),
+    getRunning: () => ipcRenderer.invoke("scripts:getRunning"),
     selectFile: () => ipcRenderer.invoke("scripts:selectFile"),
-    selectNewFile: () => ipcRenderer.invoke("scripts:selectNewFile"),
+    selectNewFile: (type) => ipcRenderer.invoke("scripts:selectNewFile", type),
+    defaultDirectory: () => ipcRenderer.invoke("scripts:defaultDirectory"),
     readContent: (id) => ipcRenderer.invoke("scripts:readContent", id),
     writeContent: (id, content, revision, bom) =>
       ipcRenderer.invoke("scripts:writeContent", id, content, revision, bom),
     createFile: (script, content) =>
       ipcRenderer.invoke("scripts:createFile", script, content),
     save: (script) => ipcRenderer.invoke("scripts:save", script),
-    remove: (id) => ipcRenderer.invoke("scripts:remove", id),
+    remove: (id, trashFile) =>
+      ipcRenderer.invoke("scripts:remove", id, trashFile),
     run: (id) => ipcRenderer.invoke("scripts:run", id),
     openFolder: (id) => ipcRenderer.invoke("scripts:openFolder", id),
     onChanged: (callback) => subscribe("scripts:changed", callback),
+    onRunning: (callback) => subscribe("scripts:running", callback),
   },
   settings: {
     get: () => ipcRenderer.invoke("settings:get"),
@@ -78,6 +83,8 @@ const api: ElectronApi = {
       ipcRenderer.invoke("dialog:selectFolder", defaultPath),
   },
   app: {
+    undoDeletion: (token) => ipcRenderer.invoke("app:undoDeletion", token),
+    onUndoError: (callback) => subscribe("app:undo-error", callback),
     get: () => ipcRenderer.invoke("app:get"),
     showPalette: () => ipcRenderer.invoke("app:showPalette"),
     hidePalette: () => ipcRenderer.invoke("app:hidePalette"),

@@ -1,5 +1,6 @@
 import { useAppStore } from "@renderer/store/app.store";
 import { useUiStore } from "@renderer/store/ui.store";
+import { useUndoStore } from "@renderer/store/undo.store";
 import { useAppNotification } from "./useAppNotification";
 import { projectsApi } from "../api/projects.api";
 import { getIpcErrorMessage } from "../utils/ipcError";
@@ -172,11 +173,8 @@ export const useProjects = (options?: {
     removeLocal(id);
 
     try {
-      await projectsApi.remove(id);
-
-      showSuccess("project_remove", {
-        message: "Проект удалён",
-      });
+      const token = await projectsApi.remove(id);
+      useUndoStore.getState().add({ token, label: "Проект удалён" });
     } catch (e) {
       useAppStore.setState({ projects: prev });
 

@@ -1,4 +1,5 @@
 import { useAppStore } from "@renderer/store/app.store";
+import { useUndoStore } from "@renderer/store/undo.store";
 import { useAppNotification } from "./useAppNotification";
 import { foldersApi } from "../api/folders.api";
 import { Folder } from "@schemas/store.schema";
@@ -83,12 +84,14 @@ export const useFolders = (): UseFolderType => {
       setFolders(result.folders);
       setProjects(result.projects);
 
-      showSuccess("folder_remove", {
-        message: "Папка удалена",
-        description: deleteContents
-          ? "Вложенные папки и проекты тоже удалены"
-          : "Содержимое перенесено на уровень выше",
-      });
+      useUndoStore
+        .getState()
+        .add({
+          token: result.undoToken,
+          label: deleteContents
+            ? "Папка и проекты удалены из Hangar"
+            : "Папка удалена",
+        });
     } catch (e) {
       useAppStore.setState({ folders: prev });
 

@@ -9,8 +9,10 @@ import { UpdateService } from "../services/update.service";
 import { getWindowInfo, sendToMainWindow, showMainWindow } from "../window";
 import { hidePalette, showPalette } from "../palette";
 import type { AppState } from "../../shared/api/api.types";
+import { undoDeletion } from "../services/undo.service";
 
 export function registerAppIpc(): void {
+  ipcMain.handle("app:undoDeletion", (_, token: string) => undoDeletion(token));
   ipcMain.handle("app:get", (): AppState => {
     return {
       settings: SettingsStorage.get(),

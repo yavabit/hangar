@@ -86,6 +86,7 @@ const pathInCommand = (command: string, path: string): boolean => {
 
 class ProjectActivityService {
   private activity: ProjectActivity = {};
+  private recentlyOpened = new Map<string, number>();
   private timer: NodeJS.Timeout | null = null;
   private running = false;
   private listeners = new Set<(value: ProjectActivity) => void>();
@@ -94,6 +95,23 @@ class ProjectActivityService {
   }
   onUpdate(listener: (value: ProjectActivity) => void): void {
     this.listeners.add(listener);
+  }
+  markIdeOpened(id: string): void {
+    if (process.platform !== "win32") return;
+    this.recentlyOpened.set(id, Date.now() + 15000);
+    this.activity = {
+      ...this.activity,
+      [id]: {
+        ...this.activity[id],
+        ide: true,
+        process: this.activity[id]?.process ?? false,
+      },
+    };
+    this.listeners.forEach((listener) => listener(this.activity));
+    for (const delay of [2500, 16000, 27000]) {
+      const timer = setTimeout(() => void this.refresh(), delay);
+      timer.unref();
+    }
   }
   start(isVisible: () => boolean): void {
     if (process.platform !== "win32" || this.timer) return;
@@ -164,9 +182,13 @@ class ProjectActivityService {
       }
       const next: ProjectActivity = {};
       for (const project of projects) {
-        const ide = project.names.some(
-          (name) => counts.get(name) === 1 && windowNames.has(name),
-        );
+        const ide =
+          (this.recentlyOpened.get(project.id) ?? 0) > Date.now() ||
+          project.names.some(
+            (name) => counts.get(name) === 1 && windowNames.has(name),
+          );
+        if ((this.recentlyOpened.get(project.id) ?? 0) <= Date.now())
+          this.recentlyOpened.delete(project.id);
         const process = activeProcesses.has(project.id);
         if (ide || process) next[project.id] = { ide, process };
       }
@@ -175,8 +197,13 @@ class ProjectActivityService {
         this.listeners.forEach((listener) => listener(next));
       }
     } catch {
-      if (Object.keys(this.activity).length) {
-        this.activity = {};
+      const recent: ProjectActivity = {};
+      for (const [id, until] of this.recentlyOpened) {
+        if (until > Date.now()) recent[id] = { ide: true, process: false };
+        else this.recentlyOpened.delete(id);
+      }
+      if (JSON.stringify(recent) !== JSON.stringify(this.activity)) {
+        this.activity = recent;
         this.listeners.forEach((listener) => listener(this.activity));
       }
     } finally {
