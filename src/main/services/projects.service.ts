@@ -285,7 +285,8 @@ export class ProjectService {
     cwd: string,
     consoleName: string,
     command: string,
-  ): Promise<void> {
+    closeAfter = false,
+  ): Promise<number | undefined> {
     if (process.platform === "win32") {
       const shellName =
         consoleName === "cmd"
@@ -297,7 +298,7 @@ export class ProjectService {
       let args: string[];
       if (shellName === "powershell.exe") {
         args = [
-          "-NoExit",
+          ...(!closeAfter ? ["-NoExit"] : []),
           "-EncodedCommand",
           Buffer.from(command, "utf16le").toString("base64"),
         ];
@@ -309,26 +310,29 @@ export class ProjectService {
         const file = join(dir, isCmd ? "run.cmd" : "run.sh");
         await fs.writeFile(
           file,
-          isCmd ? `@chcp 65001 >nul\r\n${command}\r\n` : `${command}\n`,
+          isCmd
+            ? `@chcp 65001 >nul\r\n${command}\r\n`
+            : `${command}\n${closeAfter ? "exit\n" : ""}`,
           { encoding: "utf8", mode: 0o600 },
         );
         args = isCmd
-          ? ["/d", "/k", `"${file}"`]
+          ? ["/d", closeAfter ? "/c" : "/k", `"${file}"`]
           : ["--rcfile", `"${file}"`, "-i"];
       }
       const psQuote = (value: string): string =>
         `'${value.replace(/'/g, "''")}'`;
-      const launch = `$ErrorActionPreference = 'Stop'; Start-Process -FilePath ${psQuote(shellName)} -WorkingDirectory ${psQuote(cwd)} -ArgumentList @(${args.map(psQuote).join(",")})`;
+      const launch = `$ErrorActionPreference = 'Stop'; (Start-Process -PassThru -FilePath ${psQuote(shellName)} -WorkingDirectory ${psQuote(cwd)} -ArgumentList @(${args.map(psQuote).join(",")})).Id`;
       const encoded = Buffer.from(launch, "utf16le").toString("base64");
-      await new Promise<void>((resolve, reject) =>
+      const pid = await new Promise<number>((resolve, reject) =>
         execFile(
           "powershell.exe",
           ["-NoProfile", "-NonInteractive", "-EncodedCommand", encoded],
           { windowsHide: true },
-          (error) => (error ? reject(error) : resolve()),
+          (error, stdout) =>
+            error ? reject(error) : resolve(Number(stdout.trim())),
         ),
       );
-      return;
+      return Number.isInteger(pid) && pid > 0 ? pid : undefined;
     }
     const shellName = consoleName === "zsh" ? "/bin/zsh" : "/bin/bash";
     if (process.platform === "darwin") {
@@ -363,7 +367,12 @@ export class ProjectService {
         const separator = terminal === "gnome-terminal" ? "--" : "-e";
         await this.spawnDetached(
           terminal,
-          [separator, shellName, "-c", `${command}\nexec ${shellName} -i`],
+          [
+            separator,
+            shellName,
+            "-c",
+            `${command}${closeAfter ? "" : `\nexec ${shellName} -i`}`,
+          ],
           cwd,
         );
         return;

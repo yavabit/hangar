@@ -12,6 +12,29 @@ export const ScriptSchema = z.object({
   description: z.string().optional(),
   path: z.string().trim().min(1),
   workingDirectory: z.string().trim().min(1),
+  closeAfterRun: z.boolean().optional(),
+  lastRunAt: z.string().optional(),
+  catalogId: z.string().optional(),
+  parameters: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        name: z
+          .string()
+          .trim()
+          .regex(/^[A-Za-z_][A-Za-z0-9_]*$/),
+        value: z.string().max(4096),
+      }),
+    )
+    .max(50)
+    .optional()
+    .refine(
+      (items) =>
+        !items ||
+        new Set(items.map((item) => item.name.toLowerCase())).size ===
+          items.length,
+      "Имена параметров должны быть уникальны",
+    ),
 });
 
 export type Script = z.infer<typeof ScriptSchema>;
