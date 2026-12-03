@@ -89,8 +89,15 @@
   }
 }
 
+@property --activity-dot-opacity {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
 .project-activity {
   display: inline-flex;
+  animation: activity-pulse 2s ease-in-out infinite;
   flex-shrink: 0;
   align-items: center;
   margin-left: auto;
@@ -113,18 +120,18 @@
     height: 6px;
     border-radius: 50%;
     background: currentColor;
-    animation: activity-pulse 2s ease-in-out infinite;
+    opacity: var(--activity-dot-opacity);
   }
 }
 
 @keyframes activity-pulse {
   50% {
-    opacity: 0.4;
+    --activity-dot-opacity: 0.4;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .project-activity__dot {
+  .project-activity {
     animation: none;
   }
 }
