@@ -1,0 +1,33 @@
+name: Сообщение об ошибке
+description: Помогите разобраться с проблемой в Hangar
+title: "[Ошибка]: "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Что произошло?
+      description: Опишите ошибку и ожидаемое поведение.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Как воспроизвести?
+      placeholder: |
+        1. Открыть...
+        2. Нажать...
+        3. Увидеть...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Версия Hangar и операционная система
+      placeholder: "Например, 1.0.0-alpha.2, Windows 11"
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Дополнительная информация
+      description: Добавьте текст ошибки или скриншоты. Удалите личные данные и токены перед публикацией.
