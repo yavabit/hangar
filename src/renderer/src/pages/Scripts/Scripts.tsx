@@ -18,6 +18,7 @@ import {
   Plus,
   Trash2,
   Store,
+  Copy,
 } from "lucide-react";
 import type { Script } from "@schemas/store.schema";
 import { PageHeader } from "@renderer/shared/components/PageHeader/PageHeader";
@@ -27,9 +28,13 @@ import { useAppStore } from "@renderer/store/app.store";
 import { useUndoStore } from "@renderer/store/undo.store";
 import { CardShell } from "@renderer/shared/components/UI/CardShell/CardShell";
 import { CardAction } from "@renderer/shared/components/UI/CardAction/CardAction";
+import { Tooltip } from "@renderer/shared/components/UI/Tooltip/Tooltip";
+import { useAppNotification } from "@renderer/shared/hooks/useAppNotification";
 import { ScriptEditor } from "./ScriptEditor";
 import { ScriptParameters } from "./ScriptParameters";
 import { ScriptCatalog } from "./ScriptCatalog";
+import type { CatalogEntry } from "@common/schemas/scriptCatalog.schema";
+import { getScriptPlatforms } from "./scriptPlatforms";
 import "./Scripts.scss";
 
 type ScriptForm = Omit<Script, "id">;
@@ -51,9 +56,26 @@ const parentPath = (path: string): string => {
   return parent || "/";
 };
 
+const platformOptions = [
+  { value: "win32", label: "Windows" },
+  { value: "linux", label: "Linux" },
+  { value: "darwin", label: "macOS" },
+] as const;
+
+const catalogStatusText = {
+  match: "Совпадает с добавленной версией из каталога",
+  modified: "Изменён относительно версии из каталога",
+  unavailable: "Не удалось проверить файл скрипта",
+  unknown: "Исходный отпечаток не сохранился",
+  checking: "Проверяем содержимое",
+} as const;
+
 export const Scripts: FC = () => {
   const platform = useAppStore((state) => state.window.platform);
   const [scripts, setScripts] = useState<Script[]>([]);
+  const [catalogStatus, setCatalogStatus] = useState<
+    Record<string, "match" | "modified" | "unavailable" | "unknown">
+  >({});
   const [runningScripts, setRunningScripts] = useState<string[]>([]);
   const [editing, setEditing] = useState<Script | "new" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -63,9 +85,35 @@ export const Scripts: FC = () => {
   const [sort, setSort] = useState("recent");
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [catalogOpen, setCatalogOpen] = useState(false);
+  const [catalogEntries, setCatalogEntries] = useState<CatalogEntry[]>([]);
   const [editorError, setEditorError] = useState<string | null>(null);
   const [form] = Form.useForm<ScriptForm>();
   const [modal, context] = Modal.useModal();
+  const { showSuccess } = useAppNotification();
+
+  const needsCatalogPlatforms = scripts.some(
+    (script) => script.catalogId && script.platforms === undefined,
+  );
+
+  useEffect(() => {
+    if (!needsCatalogPlatforms) return;
+    let active = true;
+    void window.api.scripts
+      .catalog()
+      .then((entries) => {
+        if (active) setCatalogEntries(entries);
+      })
+      .catch(() => {
+        if (active) setCatalogEntries([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [needsCatalogPlatforms]);
+
+  const catalogPlatforms = (script: Script): Script["platforms"] => {
+    return getScriptPlatforms(script, catalogEntries);
+  };
 
   const filteredScripts = useMemo(() => {
     const search = query.trim().toLocaleLowerCase();
@@ -121,6 +169,35 @@ export const Scripts: FC = () => {
       unsubscribeRunning();
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    let request = 0;
+    const refresh = (): void => {
+      const current = ++request;
+      void window.api.scripts
+        .catalogStatus()
+        .then((statuses) => {
+          if (active && current === request) setCatalogStatus(statuses);
+        })
+        .catch(() => {
+          if (active && current === request)
+            setCatalogStatus(
+              Object.fromEntries(
+                scripts
+                  .filter((script) => script.catalogId)
+                  .map((script) => [script.id, "unavailable"]),
+              ),
+            );
+        });
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refresh);
+    };
+  }, [scripts]);
 
   const chooseFile = async (): Promise<void> => {
     try {
@@ -185,7 +262,8 @@ export const Scripts: FC = () => {
   const edit = (script: Script | "new"): void => {
     setError(null);
     form.resetFields();
-    if (script !== "new") form.setFieldsValue(script);
+    if (script !== "new")
+      form.setFieldsValue({ ...script, platforms: catalogPlatforms(script) });
     setEditing(script);
   };
 
@@ -282,13 +360,15 @@ export const Scripts: FC = () => {
             content,
           ),
         );
-      } else
+      } else {
         await window.api.scripts.writeContent(
           editor.script.id,
           content,
           editor.revision,
           editor.bom,
         );
+        setScripts(await window.api.scripts.getAll());
+      }
       setEditor(null);
       if (runAfter && editor.isNew)
         await window.api.scripts
@@ -389,10 +469,16 @@ export const Scripts: FC = () => {
                     }
                   />
                   <CardAction
-                    title="Открыть папку"
-                    icon={<FolderOpen size={15} />}
+                    title="Копировать содержимое"
+                    icon={<Copy size={15} />}
                     onClick={() =>
-                      void act(() => window.api.scripts.openFolder(script.id))
+                      void act(async () => {
+                        await window.api.scripts.copyContent(script.id);
+                        showSuccess("script_copied", {
+                          message: "Скрипт скопирован",
+                          duration: 2,
+                        });
+                      })
                     }
                   />
                   <CardAction
@@ -452,11 +538,17 @@ export const Scripts: FC = () => {
                   {script.name}
                 </span>
                 {script.catalogId && (
-                  <Store
-                    size={14}
-                    aria-label="Из каталога"
-                    className="scripts-page__catalog-mark"
-                  />
+                  <Tooltip
+                    title={
+                      catalogStatusText[catalogStatus[script.id] ?? "checking"]
+                    }
+                  >
+                    <span
+                      className={`scripts-page__catalog-mark scripts-page__catalog-mark--${catalogStatus[script.id] ?? "checking"}`}
+                    >
+                      <Store size={14} aria-label="Из каталога" />
+                    </span>
+                  </Tooltip>
                 )}
                 {runningScripts.includes(script.id) && (
                   <span className="scripts-page__running">
@@ -464,17 +556,48 @@ export const Scripts: FC = () => {
                   </span>
                 )}
               </div>
-              <div className="scripts-page__type">
-                {script.path.split(".").pop()?.toUpperCase() || "СКРИПТ"}
+              <div className="scripts-page__badges">
+                <span className="scripts-page__type">
+                  {script.path.split(".").pop()?.toUpperCase() || "СКРИПТ"}
+                </span>
+                {catalogPlatforms(script)?.length ? (
+                  catalogPlatforms(script)?.map((value) => (
+                    <span
+                      key={value}
+                      className="scripts-page__type scripts-page__type--platform"
+                      title={
+                        script.platforms === undefined
+                          ? "По текущей записи каталога"
+                          : undefined
+                      }
+                    >
+                      {
+                        platformOptions.find((option) => option.value === value)
+                          ?.label
+                      }
+                    </span>
+                  ))
+                ) : (
+                  <span className="scripts-page__type scripts-page__type--platform">
+                    Система не указана
+                  </span>
+                )}
               </div>
               {script.description && (
                 <p title={script.description}>{script.description}</p>
               )}
               <div className="scripts-page__paths">
-                <div className="scripts-page__path-row" title={script.path}>
+                <button
+                  type="button"
+                  className="scripts-page__path-row scripts-page__path-row--link"
+                  title={`Открыть папку файла: ${script.path}`}
+                  onClick={() =>
+                    void act(() => window.api.scripts.openFolder(script.id))
+                  }
+                >
                   <FileCode2 size={14} />
                   <span>{script.path}</span>
-                </div>
+                </button>
                 <div
                   className="scripts-page__path-row"
                   title={`Рабочая папка: ${script.workingDirectory}`}
@@ -518,6 +641,8 @@ export const Scripts: FC = () => {
                     name: entry.name,
                     description: entry.description,
                     catalogId: entry.id,
+                    catalogSourceSha256: entry.sha256,
+                    platforms: entry.platforms,
                     path: "",
                     workingDirectory: directory,
                   },
@@ -624,6 +749,23 @@ export const Scripts: FC = () => {
                                 )
                               : `${editor.script.path}.${scriptType}`,
                         },
+                      })
+                    }
+                  />
+                </Form.Item>
+                <Form.Item
+                  label="Операционные системы"
+                  extra="Укажите системы, для которых предназначен скрипт."
+                >
+                  <Select
+                    mode="multiple"
+                    placeholder="Не указаны"
+                    value={editor.script.platforms ?? []}
+                    options={platformOptions.map((item) => ({ ...item }))}
+                    onChange={(platforms) =>
+                      setEditor({
+                        ...editor,
+                        script: { ...editor.script, platforms },
                       })
                     }
                   />
@@ -803,6 +945,26 @@ export const Scripts: FC = () => {
           />
         )}
         <Form form={form} layout="vertical" onFinish={() => void save()}>
+          {editing && editing !== "new" && editing.catalogId && (
+            <Typography.Paragraph type="secondary">
+              {editing.catalogSourceSha256 ? (
+                <>
+                  Каталог: {editing.catalogId}
+                  <br />
+                  SHA-256 исходной версии:{" "}
+                  <Typography.Text
+                    className="scripts-page__fingerprint"
+                    title={editing.catalogSourceSha256}
+                    copyable={{ text: editing.catalogSourceSha256 }}
+                  >
+                    <code>{editing.catalogSourceSha256}</code>
+                  </Typography.Text>
+                </>
+              ) : (
+                "Для этой записи отпечаток исходной версии не сохранился."
+              )}
+            </Typography.Paragraph>
+          )}
           <Form.Item label="Файл" required>
             <Space.Compact block>
               <Form.Item
@@ -832,6 +994,17 @@ export const Scripts: FC = () => {
           </Form.Item>
           <Form.Item name="description" label="Описание">
             <Input.TextArea autoSize={{ minRows: 1, maxRows: 3 }} />
+          </Form.Item>
+          <Form.Item
+            name="platforms"
+            label="Операционные системы"
+            extra="Укажите системы, для которых предназначен скрипт."
+          >
+            <Select
+              mode="multiple"
+              placeholder="Не указаны"
+              options={platformOptions.map((item) => ({ ...item }))}
+            />
           </Form.Item>
           <Form.Item name="parameters" label="Параметры">
             <ScriptParameters />

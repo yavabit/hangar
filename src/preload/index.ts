@@ -16,6 +16,8 @@ const subscribe = <T>(
 const api: ElectronApi = {
   scripts: {
     catalog: () => ipcRenderer.invoke("scripts:catalog"),
+    catalogContent: (id) => ipcRenderer.invoke("scripts:catalogContent", id),
+    catalogStatus: () => ipcRenderer.invoke("scripts:catalogStatus"),
     getAll: () => ipcRenderer.invoke("scripts:getAll"),
     getRunning: () => ipcRenderer.invoke("scripts:getRunning"),
     selectFile: () => ipcRenderer.invoke("scripts:selectFile"),
@@ -31,6 +33,7 @@ const api: ElectronApi = {
       ipcRenderer.invoke("scripts:remove", id, trashFile),
     run: (id) => ipcRenderer.invoke("scripts:run", id),
     openFolder: (id) => ipcRenderer.invoke("scripts:openFolder", id),
+    copyContent: (id) => ipcRenderer.invoke("scripts:copyContent", id),
     onChanged: (callback) => subscribe("scripts:changed", callback),
     onRunning: (callback) => subscribe("scripts:running", callback),
   },

@@ -67,12 +67,25 @@
     font-weight: 600;
   }
   &__catalog-mark {
+    display: inline-flex;
+    align-items: center;
     flex-shrink: 0;
     color: var(--text-faint);
   }
+  &__catalog-mark--match {
+    color: var(--success);
+  }
+  &__catalog-mark--modified {
+    color: var(--warning);
+  }
+  &__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: -5px;
+  }
   &__type {
     align-self: flex-start;
-    margin-top: -5px;
     padding: 2px 7px;
     border-radius: 6px;
     background: var(--accent-soft);
@@ -80,6 +93,12 @@
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.04em;
+  }
+  &__type--platform {
+    color: var(--text-muted);
+    background: var(--hover);
+    font-weight: 500;
+    letter-spacing: 0;
   }
   &__paths {
     display: flex;
@@ -108,6 +127,42 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  &__path-row--link {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+  }
+  &__path-row--link:hover {
+    color: var(--accent);
+  }
+  &__path-row--link:hover svg {
+    color: var(--accent);
+  }
+  &__path-row--link:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 3px;
+  }
+  &__fingerprint.ant-typography {
+    display: flex;
+    align-items: center;
+    max-width: 100%;
+    min-width: 0;
+    gap: 4px;
+  }
+  &__fingerprint code {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &__fingerprint .ant-typography-actions {
+    flex-shrink: 0;
   }
   &__name {
     min-width: 0;

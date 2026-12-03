@@ -1,4 +1,4 @@
-import { app, dialog, shell } from "electron";
+import { app, clipboard, dialog, shell } from "electron";
 import { trustedIpcMain as ipcMain } from "./trustedIpc";
 import { promises as fs } from "fs";
 import { createHash } from "crypto";
@@ -10,7 +10,12 @@ import { store } from "../storage/store";
 import { ProjectService } from "../services/projects.service";
 import { validateSender } from "./validateSender";
 import { sendToRenderer } from "../window";
-import { loadScriptCatalog } from "../services/scriptCatalog.service";
+import {
+  loadScriptCatalog,
+  loadCatalogScript,
+  getInspectedCatalogEntry,
+} from "../services/scriptCatalog.service";
+import { scriptContentFingerprint } from "../services/scriptFingerprint";
 import { registerUndo, snapshot } from "../services/undo.service";
 
 const runningScripts = new Map<string, number>();
@@ -155,9 +160,44 @@ export function registerScriptsIpc(): void {
     validateSender(event);
     return loadScriptCatalog();
   });
+  ipcMain.handle("scripts:catalogContent", (event, id: string) => {
+    validateSender(event);
+    return loadCatalogScript(id);
+  });
   ipcMain.handle("scripts:getAll", (event) => {
     validateSender(event);
     return getScripts();
+  });
+  ipcMain.handle("scripts:catalogStatus", async (event) => {
+    validateSender(event);
+    const items = getScripts().filter((script) => script.catalogId);
+    const result: Record<
+      string,
+      "match" | "modified" | "unavailable" | "unknown"
+    > = {};
+    let next = 0;
+    await Promise.all(
+      Array.from({ length: Math.min(items.length, 4) }, async () => {
+        while (next < items.length) {
+          const script = items[next++];
+          if (!script.catalogContentSha256 || !script.catalogSourceSha256) {
+            result[script.id] = "unknown";
+            continue;
+          }
+          try {
+            const file = await readScript(resolvePath(script.path));
+            result[script.id] =
+              scriptContentFingerprint(file.content) ===
+              script.catalogContentSha256
+                ? "match"
+                : "modified";
+          } catch {
+            result[script.id] = "unavailable";
+          }
+        }
+      }),
+    );
+    return result;
   });
   ipcMain.handle("scripts:getRunning", (event) => {
     validateSender(event);
@@ -229,6 +269,17 @@ export function registerScriptsIpc(): void {
     async (event, input: unknown, content: unknown) => {
       validateSender(event);
       const script = ScriptSchema.parse(input);
+      const provenance =
+        script.catalogId && script.catalogSourceSha256
+          ? getInspectedCatalogEntry(
+              script.catalogId,
+              script.catalogSourceSha256,
+            )
+          : undefined;
+      if (script.catalogId && !provenance)
+        throw new Error(
+          "Снова откройте скрипт в каталоге, чтобы подтвердить исходную версию",
+        );
       const file = resolvePath(script.path);
       checkFile(file);
       if (
@@ -250,7 +301,14 @@ export function registerScriptsIpc(): void {
         encoding: "utf8",
         flag: "wx",
       });
-      return persist([...getScripts(), script]);
+      return persist([
+        ...getScripts(),
+        {
+          ...script,
+          catalogSourceSha256: provenance?.sourceSha256,
+          catalogContentSha256: provenance?.contentSha256,
+        },
+      ]);
     },
   );
   ipcMain.handle("scripts:save", (event, input: unknown) => {
@@ -272,6 +330,8 @@ export function registerScriptsIpc(): void {
         ...script,
         lastRunAt: current?.lastRunAt,
         catalogId: current?.catalogId ?? script.catalogId,
+        catalogSourceSha256: current?.catalogSourceSha256,
+        catalogContentSha256: current?.catalogContentSha256,
       },
     ]);
   });
@@ -322,6 +382,12 @@ export function registerScriptsIpc(): void {
     const file = resolvePath(findScript(id).path);
     const error = await shell.openPath(dirname(file));
     if (error) throw new Error(error);
+  });
+  ipcMain.handle("scripts:copyContent", async (event, id: string) => {
+    validateSender(event);
+    const script = findScript(id);
+    const file = await readScript(resolvePath(script.path));
+    clipboard.writeText(file.content);
   });
   ipcMain.handle("scripts:run", async (event, id: string) => {
     validateSender(event);

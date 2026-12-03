@@ -1,13 +1,16 @@
-import { FC, useEffect, useMemo, useState } from "react";
+import { FC, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Button, Input, Modal, Select, Spin, Typography } from "antd";
-import type { CatalogEntry } from "@common/schemas/scriptCatalog.schema";
+import type {
+  CatalogEntry,
+  CatalogEntryWithContent,
+} from "@common/schemas/scriptCatalog.schema";
 import { getIpcErrorMessage } from "@renderer/shared/utils/ipcError";
 
 type Props = {
   open: boolean;
   platform: string;
   onClose: () => void;
-  onSelect: (entry: CatalogEntry) => void;
+  onSelect: (entry: CatalogEntryWithContent) => void;
 };
 
 export const ScriptCatalog: FC<Props> = ({
@@ -18,12 +21,42 @@ export const ScriptCatalog: FC<Props> = ({
 }) => {
   const [entries, setEntries] = useState<CatalogEntry[]>([]);
   const [selected, setSelected] = useState<CatalogEntry | null>(null);
+  const [content, setContent] = useState<string | null>(null);
+  const [contentError, setContentError] = useState<string | null>(null);
+  const [contentLoading, setContentLoading] = useState(false);
+  const requestRef = useRef(0);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [system, setSystem] = useState(platform);
   const [category, setCategory] = useState("all");
   const [attempt, setAttempt] = useState(0);
+
+  const openEntry = (entry: CatalogEntry): void => {
+    const request = ++requestRef.current;
+    setSelected(entry);
+    setContent(null);
+    setContentError(null);
+    setContentLoading(true);
+    void window.api.scripts
+      .catalogContent(entry.id)
+      .then((value) => {
+        if (requestRef.current === request) setContent(value);
+      })
+      .catch((e: unknown) => {
+        if (requestRef.current === request)
+          setContentError(getIpcErrorMessage(e));
+      })
+      .finally(() => {
+        if (requestRef.current === request) setContentLoading(false);
+      });
+  };
+
+  const back = (): void => {
+    requestRef.current++;
+    setSelected(null);
+    setContent(null);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -67,18 +100,20 @@ export const ScriptCatalog: FC<Props> = ({
       title="Каталог скриптов"
       open={open}
       onCancel={() => {
-        setSelected(null);
+        back();
         onClose();
       }}
       footer={
         selected ? (
           <>
-            <Button onClick={() => setSelected(null)}>Назад</Button>
+            <Button onClick={back}>Назад</Button>
             <Button
               type="primary"
+              disabled={content === null || contentLoading}
               onClick={() => {
-                onSelect(selected);
-                setSelected(null);
+                if (content === null) return;
+                onSelect({ ...selected, content });
+                back();
               }}
             >
               Добавить в мои скрипты
@@ -124,9 +159,27 @@ export const ScriptCatalog: FC<Props> = ({
             title="Проверьте код перед добавлением"
             description="Hangar создаст локальную копию. Скрипт не будет запущен автоматически."
           />
-          <pre className="script-catalog__code">
-            <code>{selected.content}</code>
-          </pre>
+          {contentLoading ? (
+            <Spin />
+          ) : contentError ? (
+            <Alert
+              type="error"
+              showIcon
+              title="Не удалось загрузить скрипт"
+              description={
+                <>
+                  {contentError}{" "}
+                  <Button type="link" onClick={() => openEntry(selected)}>
+                    Повторить
+                  </Button>
+                </>
+              }
+            />
+          ) : (
+            <pre className="script-catalog__code">
+              <code>{content}</code>
+            </pre>
+          )}
         </>
       ) : (
         <>
@@ -165,7 +218,7 @@ export const ScriptCatalog: FC<Props> = ({
                 type="button"
                 className="script-catalog__item"
                 key={item.id}
-                onClick={() => setSelected(item)}
+                onClick={() => openEntry(item)}
               >
                 <strong>{item.name}</strong>
                 <span>{item.description}</span>

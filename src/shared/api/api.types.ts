@@ -216,6 +216,10 @@ export interface ElectronApi {
     catalog: () => Promise<
       import("../schemas/scriptCatalog.schema").CatalogEntry[]
     >;
+    catalogContent: (id: string) => Promise<string>;
+    catalogStatus: () => Promise<
+      Record<string, "match" | "modified" | "unavailable" | "unknown">
+    >;
     getAll: () => Promise<Script[]>;
     getRunning: () => Promise<string[]>;
     onRunning: (callback: (ids: string[]) => void) => () => void;
@@ -239,6 +243,7 @@ export interface ElectronApi {
     ) => Promise<{ scripts: Script[]; undoToken: string }>;
     run: (id: string) => Promise<void>;
     openFolder: (id: string) => Promise<void>;
+    copyContent: (id: string) => Promise<void>;
     onChanged: (callback: (scripts: Script[]) => void) => () => void;
   };
   settings: {

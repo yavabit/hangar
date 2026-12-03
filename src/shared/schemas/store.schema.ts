@@ -15,6 +15,15 @@ export const ScriptSchema = z.object({
   closeAfterRun: z.boolean().optional(),
   lastRunAt: z.string().optional(),
   catalogId: z.string().optional(),
+  platforms: z.array(z.enum(["win32", "linux", "darwin"])).optional(),
+  catalogSourceSha256: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
+  catalogContentSha256: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
   parameters: z
     .array(
       z.object({
