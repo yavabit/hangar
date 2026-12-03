@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "scripts": [
+    {
+      "id": "windows-disk-space",
+      "name": "Свободное место на дисках",
+      "description": "Показывает размер и свободное место локальных дисков Windows.",
+      "category": "Система",
+      "platforms": ["win32"],
+      "type": "ps1",
+      "content": "Get-CimInstance Win32_LogicalDisk -Filter \"DriveType=3\" | Select-Object DeviceID, VolumeName, @{Name='SizeGB';Expression={[math]::Round($_.Size / 1GB, 1)}}, @{Name='FreeGB';Expression={[math]::Round($_.FreeSpace / 1GB, 1)}} | Format-Table -AutoSize\n"
+    },
+    {
+      "id": "windows-network-info",
+      "name": "Сетевые интерфейсы",
+      "description": "Показывает состояние интерфейсов и IP-адреса Windows.",
+      "category": "Сеть",
+      "platforms": ["win32"],
+      "type": "ps1",
+      "content": "Get-NetIPConfiguration | Format-List InterfaceAlias, InterfaceDescription, IPv4Address, IPv6Address, IPv4DefaultGateway\n"
+    },
+    {
+      "id": "unix-disk-space",
+      "name": "Свободное место на дисках",
+      "description": "Показывает свободное место подключённых файловых систем.",
+      "category": "Система",
+      "platforms": ["linux", "darwin"],
+      "type": "sh",
+      "content": "#!/bin/sh\ndf -h\n"
+    },
+    {
+      "id": "unix-system-info",
+      "name": "Информация о системе",
+      "description": "Показывает сведения об ОС, архитектуре и времени работы.",
+      "category": "Система",
+      "platforms": ["linux", "darwin"],
+      "type": "sh",
+      "content": "#!/bin/sh\nuname -a\nprintf '\\nUptime:\\n'\nuptime\n"
+    }
+  ]
+}
