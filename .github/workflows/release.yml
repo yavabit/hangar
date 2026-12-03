@@ -58,6 +58,9 @@ jobs:
 
       - run: npm ci
 
+      - name: Проверка каталога скриптов
+        run: node script-catalog/check.mjs
+
       - run: npm run build
 
       - name: Установщики в черновик релиза

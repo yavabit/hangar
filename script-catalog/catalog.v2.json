@@ -1,0 +1,45 @@
+{
+  "version": 2,
+  "scripts": [
+    {
+      "id": "windows-disk-space",
+      "name": "Свободное место на дисках",
+      "description": "Показывает размер и свободное место локальных дисков Windows.",
+      "category": "Система",
+      "platforms": ["win32"],
+      "type": "ps1",
+      "path": "scripts/windows/windows-disk-space.ps1",
+      "sha256": "da839f0158ddaaf689b33323fbaabdc7843cdfe16641a6dd354e7fc7742077cc"
+    },
+    {
+      "id": "windows-network-info",
+      "name": "Сетевые интерфейсы",
+      "description": "Показывает состояние интерфейсов и IP-адреса Windows.",
+      "category": "Сеть",
+      "platforms": ["win32"],
+      "type": "ps1",
+      "path": "scripts/windows/windows-network-info.ps1",
+      "sha256": "6bfb19a8ea5991d6b97b8ec25dbeb5d2bf6c76db9c23a76f6b72048a687eecf3"
+    },
+    {
+      "id": "unix-disk-space",
+      "name": "Свободное место на дисках",
+      "description": "Показывает свободное место подключённых файловых систем.",
+      "category": "Система",
+      "platforms": ["linux", "darwin"],
+      "type": "sh",
+      "path": "scripts/unix/unix-disk-space.sh",
+      "sha256": "9b5b6dd6b560779926f3521c722bcbe7124dc0fd3988e3604c838db40c87be65"
+    },
+    {
+      "id": "unix-system-info",
+      "name": "Информация о системе",
+      "description": "Показывает сведения об ОС, архитектуре и времени работы.",
+      "category": "Система",
+      "platforms": ["linux", "darwin"],
+      "type": "sh",
+      "path": "scripts/unix/unix-system-info.sh",
+      "sha256": "8218929bd0eceae83bf011e662b3235600e5e161f16d1dc210492b5c3a0e8f1b"
+    }
+  ]
+}

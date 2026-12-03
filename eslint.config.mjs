@@ -8,6 +8,10 @@ export default defineConfig(
   { ignores: ["**/node_modules", "**/dist", "**/out"] },
   tseslint.configs.recommended,
   {
+    files: ["script-catalog/check.mjs"],
+    rules: { "@typescript-eslint/explicit-function-return-type": "off" },
+  },
+  {
     files: ["**/*.{ts,tsx}"],
     extends: [
       eslintReact.configs["recommended-typescript"],
