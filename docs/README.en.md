@@ -1,13 +1,20 @@
 <div align="center">
   <img src="../src/renderer/src/shared/assets/logo/logo.svg" width="96" alt="Hangar">
   <h1>Hangar</h1>
-  <p><strong>All your projects within reach.</strong></p>
-  <p><a href="https://github.com/yavabit/hangar/actions/workflows/release.yml"><img src="https://github.com/yavabit/hangar/actions/workflows/release.yml/badge.svg" alt="Release workflow"></a> <img src="https://img.shields.io/badge/status-alpha-786ee6?style=flat-square" alt="Alpha"> <img src="https://img.shields.io/badge/license-GPL--3.0--or--later-59617a?style=flat-square" alt="GPL-3.0-or-later"></p>
+  <p><strong>All your projects within reach.</strong><br>A personal hub for repositories, folders and IDEs.</p>
+  <p><a href="https://github.com/yavabit/hangar/actions/workflows/release.yml"><img src="https://github.com/yavabit/hangar/actions/workflows/release.yml/badge.svg" alt="Release workflow"></a> <img src="https://img.shields.io/badge/status-alpha-786ee6?style=flat-square" alt="Alpha"> <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-59617a?style=flat-square" alt="Platforms: Windows, macOS, Linux"> <img src="https://img.shields.io/badge/Electron-45-47848f?style=flat-square" alt="Electron 45"> <img src="https://img.shields.io/badge/license-GPL--3.0--or--later-59617a?style=flat-square" alt="GPL-3.0-or-later"></p>
 </div>
 
 <p align="center"><a href="../README.md">Русский</a> · <a href="README.en.md">English</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
 ![Hangar](screenshots/themes.png)
+
+<details>
+<summary>Quick search</summary>
+
+![Quick search](screenshots/search-light.png)
+
+</details>
 
 Hangar is a local desktop hub for work and personal projects, repositories, folders and IDEs. The screenshots use demonstration projects.
 
@@ -18,6 +25,14 @@ Hangar is a local desktop hub for work and personal projects, repositories, fold
 - Search globally, use the tray and launch at system login. Choose light, dark or system themes, grid or list view, and an always-on-top window.
 - On Windows, activity indicators use IDE window titles and process arguments. Detection is local and may not find every window or process.
 - Run project commands and root `package.json` scripts in a terminal. Node.js and npm are needed for npm scripts.
+
+Search includes projects and folders and can be filtered to favorites. On Windows, activity is checked locally when returning to Hangar and periodically while the window is active.
+
+### Project commands
+
+The terminal button on a project card lists commands from the root `package.json` and custom commands. You can add, edit or remove custom commands; they are saved in Hangar data and included in exports.
+
+Commands run manually in a separate terminal in the project directory. The default shell comes from settings and can be changed for an individual run. npm scripts require Node.js and npm.
 
 ### Scripts
 
@@ -38,11 +53,17 @@ Use `Ctrl+K` in Hangar or the global shortcut `Ctrl+Shift+Space`. On macOS, use 
 
 The global shortcut can be changed in settings.
 
-## 📦 Installation and updates
+## 📦 Installation
 
 Download an installer from [GitHub Releases](https://github.com/yavabit/hangar/releases): Windows `.exe`, macOS `.dmg`, or Linux `.AppImage` / `.deb`. Builds are unsigned; Windows and macOS may warn on installation or first launch. Git status requires `git` in `PATH`; opening projects requires an installed IDE and its CLI or supported URL protocol.
 
+Available IDE CLIs include `code`, `webstorm` and `idea`.
+
+## 🔄 Updates
+
 Settings offer manual update checks, automatic checking and downloading, and an early-release channel. macOS updates are downloaded and installed manually. Installers and update behavior still need testing across platforms.
+
+Alpha builds receive early updates automatically; stable builds can opt in.
 
 ## 🛠️ Development
 
@@ -58,15 +79,28 @@ npm run build:mac
 npm run build:linux
 ```
 
-Build each platform on its respective OS. `src/main` contains system services, `src/preload` the bridge, `src/renderer` the UI, `src/shared` shared types; `build` contains build resources and `out` / `dist` contain generated output.
+The Electron installation script is permitted through `allowScripts` in `package.json`.
+
+| Directory      | Purpose                                           |
+| -------------- | ------------------------------------------------- |
+| `src/main`     | Windows, system actions, storage, Git and updates |
+| `src/preload`  | Bridge between UI and main process                |
+| `src/renderer` | Application interface                             |
+| `src/shared`   | Shared types, schemas and utilities               |
+| `build`        | Icons and build resources                         |
+| `out` / `dist` | Compiled output / installers; not stored in Git   |
 
 ## 🚀 Releases
 
 Pushing a `v*` tag matching `package.json` starts the [release workflow](../.github/workflows/release.yml), which builds packages and creates a draft to review and publish manually. The badge above reports the latest run of this workflow, not every commit.
 
+For the next alpha, `npm version prerelease --preid alpha` updates the version and creates a commit and tag. Push the commit and tag separately.
+
 ## 🔐 Data and security
 
 Projects and settings are stored locally. On Windows the data file is `%APPDATA%\Hangar\launcher-data.json`. Developer mode offers export, import and application information; back up data before migrating or updating. The Electron renderer is sandboxed and accesses system functions through the preload bridge. Git status is local; update checks contact GitHub and can be disabled.
+
+Developer mode also lets you preview the first-run welcome screen.
 
 ## 📄 License
 
