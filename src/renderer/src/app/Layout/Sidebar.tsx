@@ -157,8 +157,10 @@ export const Sidebar: FC = () => {
             collapsed={collapsed}
           />
         </nav>
-        <ThemeSwitcher compact={collapsed} />
-        {!collapsed && <StatusLine />}
+        <div className="sidebar__theme">
+          <ThemeSwitcher compact={collapsed} />
+        </div>
+        <StatusLine />
         <Tooltip
           title={collapsed ? "Развернуть" : "Свернуть"}
           placement="right"
@@ -172,7 +174,10 @@ export const Sidebar: FC = () => {
             {collapsed ? (
               <PanelLeftOpen size={16} strokeWidth={1.9} />
             ) : (
-              <PanelLeftClose size={16} strokeWidth={1.9} />
+              <>
+                <span>Свернуть</span>
+                <PanelLeftClose size={16} strokeWidth={1.9} />
+              </>
             )}
           </button>
         </Tooltip>
