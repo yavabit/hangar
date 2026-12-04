@@ -2,6 +2,7 @@ import { FC, useEffect, useReducer, useState } from "react";
 import { Tooltip } from "@renderer/shared/components/UI/Tooltip/Tooltip";
 import {
   FolderPlus,
+  ArrowDownToLine,
   LayoutGrid,
   PanelLeftClose,
   PanelLeftOpen,
@@ -26,8 +27,6 @@ type NavItemProps = {
   label: string;
   count?: number;
   active?: boolean;
-  /** Точка на значке: есть что посмотреть, например новая версия */
-  dot?: boolean;
   collapsed: boolean;
 };
 
@@ -37,7 +36,6 @@ const NavItem: FC<NavItemProps> = ({
   label,
   count,
   active,
-  dot,
   collapsed,
 }) => (
   <Tooltip title={collapsed ? label : undefined} placement="right">
@@ -50,7 +48,6 @@ const NavItem: FC<NavItemProps> = ({
     >
       <span className="sidebar__item-icon">
         {icon}
-        {dot && <span className="sidebar__dot" />}
       </span>
       {!collapsed && (
         <>
@@ -95,7 +92,7 @@ export const Sidebar: FC = () => {
   const [folderModalOpen, setFolderModalOpen] = useState(false);
 
   const hasUpdate = useAppStore(
-    (s) => s.update.state === "available" || s.update.state === "ready",
+    (s) => s.previewUpdate || s.update.state === "available" || s.update.state === "ready",
   );
 
   const favoritesCount = projects.filter((p) => p.isFavorite).length;
@@ -105,7 +102,7 @@ export const Sidebar: FC = () => {
       <nav className="sidebar__nav" aria-label="Разделы">
         <NavItem
           to="/"
-          icon={<LayoutGrid size={16} strokeWidth={1.9} />}
+          icon={<LayoutGrid className="sidebar__icon-projects" size={16} strokeWidth={1.9} />}
           label="Проекты"
           count={projects.length}
           active={pathname === "/"}
@@ -113,14 +110,14 @@ export const Sidebar: FC = () => {
         />
         <NavItem
           to="/fav"
-          icon={<Star size={16} strokeWidth={1.9} />}
+          icon={<Star className="sidebar__icon-favorites" size={16} strokeWidth={1.9} />}
           label="Избранное"
           count={favoritesCount}
           collapsed={collapsed}
         />
         <NavItem
           to="/scripts"
-          icon={<SquareTerminal size={16} strokeWidth={1.9} />}
+          icon={<SquareTerminal className="sidebar__icon-scripts" size={16} strokeWidth={1.9} />}
           label="Скрипты"
           collapsed={collapsed}
         />
@@ -145,6 +142,14 @@ export const Sidebar: FC = () => {
       </div>
 
       <div className="sidebar__footer">
+        {hasUpdate && (
+          <Tooltip title={collapsed ? "Доступно обновление" : undefined} placement="right">
+            <NavLink to="/settings#updates" className="sidebar__item sidebar__update" aria-label="Обновить приложение">
+              <ArrowDownToLine size={16} />
+              {!collapsed && <span className="sidebar__item-label">Обновить приложение</span>}
+            </NavLink>
+          </Tooltip>
+        )}
         <nav
           className="sidebar__nav sidebar__nav--bottom"
           aria-label="Настройки"
@@ -153,7 +158,6 @@ export const Sidebar: FC = () => {
             to="/settings"
             icon={<Settings size={16} strokeWidth={1.9} />}
             label="Настройки"
-            dot={hasUpdate}
             collapsed={collapsed}
           />
         </nav>

@@ -88,11 +88,15 @@ const UpdateAction: FC<{ update: UpdateStatus }> = ({ update }) => {
 /** Статус обновлений и их настройки. Переключатели сохраняются сразу, как тема и режим разработчика */
 export const UpdateSettings: FC = () => {
   const { settings, updateSettings } = useSettings();
-  const update = useAppStore((s) => s.update);
+  const actualUpdate = useAppStore((s) => s.update);
+  const preview = useAppStore((s) => s.previewUpdate);
+  const update: UpdateStatus = preview
+    ? { state: "available", version: "99.0.0", checkedAt: null, canInstall: false, releaseUrl: "" }
+    : actualUpdate;
   const version = useAppStore((s) => s.version);
   const nextVersion = "version" in update ? update.version : null;
   const onPrerelease = version.includes("-");
-  const disabled = update.state === "disabled";
+  const disabled = actualUpdate.state === "disabled";
 
   const setUpdates = (patch: Partial<AppSettings["updates"]>): void => {
     void updateSettings(
@@ -102,7 +106,7 @@ export const UpdateSettings: FC = () => {
   };
 
   return (
-    <section className="settings-card settings-card--column glass">
+    <section id="updates" className="settings-card settings-card--column glass">
       <div className="settings-card__row">
         <div className="settings-card__head">
           <RefreshCw size={18} strokeWidth={1.8} />
@@ -115,8 +119,8 @@ export const UpdateSettings: FC = () => {
               </span>
             </div>
             <div className="settings-card__text">
-              {describe(update, settings.updates.autoCheck)}
-              {(update.state === "available" || update.state === "ready") && (
+              {preview ? "Тестовое обновление — ничего не будет скачано" : describe(update, settings.updates.autoCheck)}
+              {!preview && (update.state === "available" || update.state === "ready") && (
                 <>
                   {" · "}
                   <a href={update.releaseUrl} target="_blank" rel="noreferrer">
@@ -127,7 +131,7 @@ export const UpdateSettings: FC = () => {
             </div>
           </div>
         </div>
-        <UpdateAction update={update} />
+        {preview ? <Button disabled>Тестовый режим</Button> : <UpdateAction update={update} />}
       </div>
 
       {update.state === "downloading" && (

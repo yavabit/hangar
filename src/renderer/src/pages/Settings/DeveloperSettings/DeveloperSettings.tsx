@@ -56,6 +56,8 @@ export const DeveloperSettings: FC = () => {
   const { showSuccess, showError } = useAppNotification();
   const setOnboardingPreview = useUiStore((s) => s.setOnboardingPreview);
   const packaged = useAppStore((s) => s.packaged);
+  const previewUpdate = useAppStore((s) => s.previewUpdate);
+  const setPreviewUpdate = useAppStore((s) => s.setPreviewUpdate);
   const [modal, modalContextHolder] = Modal.useModal();
 
   const enabled = settings.developer.enabled;
@@ -174,12 +176,13 @@ export const DeveloperSettings: FC = () => {
           </div>
           <Switch
             checked={enabled}
-            onChange={(value) =>
+            onChange={(value) => {
+              if (!value) setPreviewUpdate(false);
               void updateSettings(
                 { ...settings, developer: { enabled: value } },
                 { silent: true },
-              )
-            }
+              );
+            }}
           />
         </div>
 
@@ -211,6 +214,12 @@ export const DeveloperSettings: FC = () => {
               title="Показать загрузку"
               text="Просмотр экрана запуска"
               onClick={previewSplash}
+            />
+            <Tool
+              icon={<Download size={16} />}
+              title={previewUpdate ? "Скрыть тестовое обновление" : "Показать обновление"}
+              text="Имитация доступной версии без загрузки и установки"
+              onClick={() => setPreviewUpdate(!previewUpdate)}
             />
             <Tool
               icon={<RotateCw size={16} />}

@@ -28,6 +28,8 @@ export type AppStore = {
   version: string;
   packaged: boolean;
   update: UpdateStatus;
+  previewUpdate: boolean;
+  setPreviewUpdate: (enabled: boolean) => void;
 
   load: () => Promise<void>;
 
@@ -73,6 +75,8 @@ export const useAppStore = create<AppStore>((set) => ({
   version: "",
   packaged: false,
   update: { state: "idle", checkedAt: null, canInstall: false, releaseUrl: "" },
+  previewUpdate: false,
+  setPreviewUpdate: (previewUpdate) => set({ previewUpdate }),
 
   // --- LOAD ---
   load: async () => {

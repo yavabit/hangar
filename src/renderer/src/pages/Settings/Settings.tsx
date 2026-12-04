@@ -1,4 +1,5 @@
-import { FC } from "react";
+import { FC, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { Palette, ShieldCheck } from "lucide-react";
 import { Versions } from "@renderer/shared/components/Versions";
 import { PageHeader } from "@renderer/shared/components/PageHeader/PageHeader";
@@ -12,6 +13,13 @@ import "./Settings.scss";
 
 export const Settings: FC = () => {
   const version = useAppStore((s) => s.version);
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.hash === "#updates") {
+      document.getElementById("updates")?.scrollIntoView({ block: "start" });
+    }
+  }, [location.hash, location.key]);
 
   return (
     <div className="settings-page">

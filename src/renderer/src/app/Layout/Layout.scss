@@ -170,17 +170,44 @@
     position: relative;
     display: inline-flex;
     flex-shrink: 0;
+
+    svg {
+      transition: color 0.15s ease, fill 0.15s ease;
+    }
   }
 
-  &__dot {
-    position: absolute;
-    top: -2px;
-    right: -3px;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--danger);
-    box-shadow: 0 0 0 2px var(--glass-bg-strong);
+  &__item:hover &__icon-projects {
+    color: var(--accent);
+  }
+
+  &__item:hover &__icon-favorites {
+    color: var(--warning);
+    fill: var(--warning);
+  }
+
+  &__item:hover &__icon-scripts {
+    color: var(--success);
+  }
+
+  &__update {
+    align-self: stretch;
+    color: var(--success);
+    background: var(--success-soft);
+    font-weight: 600;
+
+    &:hover {
+      color: var(--success);
+      background: var(--success-soft);
+    }
+
+    svg {
+      flex-shrink: 0;
+    }
+  }
+
+  &--collapsed &__update {
+    justify-content: center;
+    padding: 0;
   }
 
   &__item-label {
