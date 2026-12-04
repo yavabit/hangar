@@ -34,7 +34,6 @@ Die Screenshots zeigen Beispieldaten.
 - Projekte in IDE, Dateimanager oder Terminal öffnen, Git-Status prüfen und Branches wechseln.
 - Projektbefehle und eigenständige Skripte ausführen, auch Beispiele aus dem gemeinsamen Katalog.
 - Autostart, Infobereich, helles oder dunkles Design und ein Fenster im Vordergrund einstellen.
-- In den Einstellungen Russisch, Englisch oder die Systemsprache auswählen.
 
 Hangar erkennt Projekt-Stacks, unterstützt helles, dunkles und Systemdesign sowie Karten- und Listenansicht. Die Suche lässt sich auf Favoriten filtern.
 
@@ -126,6 +125,10 @@ Das Löschen eines Projekts, Ordners oder Skripteintrags lässt sich sieben Seku
 Updates lassen sich manuell oder automatisch prüfen; automatischer Download und frühe Versionen sind einstellbar. Auf macOS werden neue Versionen manuell installiert. Installer und Updates benötigen weitere plattformübergreifende Tests.
 
 Unter Windows werden Aktivitätsanzeigen lokal aus IDE-Fenstertiteln und Prozessargumenten ermittelt; nicht jedes Fenster und jeder Prozess wird erkannt. Der Electron-Renderer läuft in einer Sandbox und nutzt für Systemzugriffe eine Preload-Brücke.
+
+## 🌍 Lokalisierung
+
+Die Hangar-Oberfläche ist auf **Russisch und Englisch** verfügbar. Wähle die Sprache in den Einstellungen oder verwende die Systemeinstellung: Die App übernimmt eine unterstützte Sprache aus den Systemeinstellungen und verwendet andernfalls Englisch.
 
 ## 🤝 Feedback und Mitwirkung
 

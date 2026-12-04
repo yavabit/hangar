@@ -34,7 +34,6 @@ The screenshots show demonstration projects.
 - Open projects in an IDE, file manager or terminal; inspect Git status and switch branches.
 - Run project commands and standalone scripts, including examples from the shared catalog.
 - Configure startup at login, the system tray, light or dark themes and an always-on-top window.
-- Choose Russian, English, or the system language in settings.
 
 Hangar detects project stacks, supports light, dark and system themes, and offers grid and list views. Search can be filtered to favorites.
 
@@ -126,6 +125,10 @@ Deletion of a project, folder or script record can be undone for seven seconds. 
 Check updates manually or automatically; automatic downloads and early releases are configurable. On macOS, install new versions manually. Installers and updates still require further cross-platform verification.
 
 On Windows, activity indicators are determined locally from IDE window titles and process arguments; not every window or process can be identified. The Electron renderer is sandboxed and accesses system functions through a preload bridge.
+
+## 🌍 Localization
+
+Hangar's interface is available in **Russian and English**. Choose a language in settings or use the system setting: the app selects a supported language from your system preferences and falls back to English if none is supported.
 
 ## 🤝 Feedback and contributing
 

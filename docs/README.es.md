@@ -34,7 +34,6 @@ Las capturas muestran proyectos de demostración.
 - Abre proyectos en el IDE, el explorador o el terminal; consulta Git y cambia de rama.
 - Ejecuta comandos de proyectos y scripts independientes, incluidos ejemplos del catálogo compartido.
 - Configura el inicio automático, la bandeja, el tema claro u oscuro y la ventana siempre visible.
-- Elige ruso, inglés o el idioma del sistema en los ajustes.
 
 Hangar detecta las tecnologías del proyecto, admite temas claro, oscuro y del sistema y ofrece vistas de tarjetas o lista. La búsqueda puede filtrarse por favoritos.
 
@@ -126,6 +125,10 @@ La eliminación de un proyecto, carpeta o entrada de script puede deshacerse dur
 Las actualizaciones se pueden comprobar manual o automáticamente; la descarga automática y las versiones anticipadas son configurables. En macOS las nuevas versiones se instalan manualmente. Los instaladores y las actualizaciones requieren más comprobaciones en cada plataforma.
 
 En Windows, los indicadores de actividad se determinan localmente por títulos de ventanas del IDE y argumentos de procesos; no todos se pueden identificar. El renderizador de Electron está aislado y accede al sistema mediante preload.
+
+## 🌍 Idiomas
+
+La interfaz de Hangar está disponible en **ruso e inglés**. Elige el idioma en los ajustes o utiliza el idioma del sistema: la aplicación selecciona un idioma compatible de las preferencias del sistema y usa inglés si ninguno es compatible.
 
 ## 🤝 Comentarios y contribuciones
 

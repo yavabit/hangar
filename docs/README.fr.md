@@ -34,7 +34,6 @@ Les captures présentent des projets de démonstration.
 - Ouvrez les projets dans l’IDE, le gestionnaire de fichiers ou le terminal ; consultez l’état Git et changez de branche.
 - Lancez des commandes de projet et des scripts autonomes, notamment depuis le catalogue partagé.
 - Configurez le démarrage automatique, la zone de notification, le thème clair ou sombre et la fenêtre au premier plan.
-- Choisissez le russe, l’anglais ou la langue du système dans les paramètres.
 
 Hangar détecte les technologies du projet, propose les thèmes clair, sombre et système ainsi que les vues en cartes ou en liste. La recherche peut être filtrée sur les favoris.
 
@@ -126,6 +125,10 @@ La suppression d’un projet, dossier ou script peut être annulée pendant sept
 Les mises à jour peuvent être vérifiées manuellement ou automatiquement ; téléchargement automatique et versions anticipées sont configurables. Sur macOS, les nouvelles versions s’installent manuellement. Les installateurs et mises à jour demandent encore des vérifications sur chaque plateforme.
 
 Sous Windows, les indicateurs d’activité sont calculés localement à partir des titres de fenêtres IDE et des arguments de processus ; certains cas ne peuvent pas être identifiés. Le moteur de rendu Electron est isolé et accède au système par le pont preload.
+
+## 🌍 Localisation
+
+L’interface de Hangar est disponible en **russe et en anglais**. Choisissez la langue dans les paramètres ou utilisez la langue du système : l’application sélectionne une langue prise en charge parmi les préférences du système et utilise l’anglais si aucune ne convient.
 
 ## 🤝 Retours et contributions
 
