@@ -29,6 +29,7 @@ In Hangar, choose **Propose to catalog** on your own or a modified script. Revie
 1. Add the file under the appropriate `scripts/` subdirectory. Save it as UTF-8 with LF line endings, at most 1 MiB. Its extension must match its type: `ps1`, `bat`, `cmd`, or `sh`.
 2. Add an entry to the `scripts` array in `catalog.v2.json`. The `id` must be unique and contain lowercase Latin letters, digits, and hyphens. Use a unique `path` relative to `script-catalog/`, containing lowercase Latin letters, digits, hyphens, and underscores.
 3. Provide a name, description, category, supported platforms (`win32`, `linux`, `darwin`), type, and lowercase SHA-256 of the file. Do not include secrets.
+   When translations are available, add `localizations`, for example `"en": { "name": "…", "description": "…", "category": "…" }`. Hangar falls back to the original fields when the selected language is not present.
 4. Check the script on the claimed platforms, run `node script-catalog/check.mjs` from the repository root, and open a pull request. Describe its purpose, dependencies, and checks performed.
 
 Example entry for [`scripts/unix/unix-disk-space.sh`](scripts/unix/unix-disk-space.sh):

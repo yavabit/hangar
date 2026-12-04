@@ -9,7 +9,14 @@
       "platforms": ["win32"],
       "type": "ps1",
       "path": "scripts/windows/windows-disk-space.ps1",
-      "sha256": "da839f0158ddaaf689b33323fbaabdc7843cdfe16641a6dd354e7fc7742077cc"
+      "sha256": "da839f0158ddaaf689b33323fbaabdc7843cdfe16641a6dd354e7fc7742077cc",
+      "localizations": {
+        "en": {
+          "name": "Free disk space",
+          "description": "Shows capacity and free space on local Windows drives.",
+          "category": "System"
+        }
+      }
     },
     {
       "id": "windows-network-info",
@@ -19,7 +26,14 @@
       "platforms": ["win32"],
       "type": "ps1",
       "path": "scripts/windows/windows-network-info.ps1",
-      "sha256": "6bfb19a8ea5991d6b97b8ec25dbeb5d2bf6c76db9c23a76f6b72048a687eecf3"
+      "sha256": "6bfb19a8ea5991d6b97b8ec25dbeb5d2bf6c76db9c23a76f6b72048a687eecf3",
+      "localizations": {
+        "en": {
+          "name": "Network interfaces",
+          "description": "Shows the status and IP addresses of Windows network interfaces.",
+          "category": "Network"
+        }
+      }
     },
     {
       "id": "unix-disk-space",
@@ -29,7 +43,14 @@
       "platforms": ["linux", "darwin"],
       "type": "sh",
       "path": "scripts/unix/unix-disk-space.sh",
-      "sha256": "9b5b6dd6b560779926f3521c722bcbe7124dc0fd3988e3604c838db40c87be65"
+      "sha256": "9b5b6dd6b560779926f3521c722bcbe7124dc0fd3988e3604c838db40c87be65",
+      "localizations": {
+        "en": {
+          "name": "Free disk space",
+          "description": "Shows free space on mounted file systems.",
+          "category": "System"
+        }
+      }
     },
     {
       "id": "unix-system-info",
@@ -39,7 +60,14 @@
       "platforms": ["linux", "darwin"],
       "type": "sh",
       "path": "scripts/unix/unix-system-info.sh",
-      "sha256": "8218929bd0eceae83bf011e662b3235600e5e161f16d1dc210492b5c3a0e8f1b"
+      "sha256": "8218929bd0eceae83bf011e662b3235600e5e161f16d1dc210492b5c3a0e8f1b",
+      "localizations": {
+        "en": {
+          "name": "System information",
+          "description": "Shows operating system, architecture and uptime.",
+          "category": "System"
+        }
+      }
     }
   ]
 }

@@ -31,6 +31,33 @@ async function check() {
     )
       error(`Недопустимый или повторяющийся id: ${item.id}`);
     ids.add(item.id);
+    if (item.localizations !== undefined) {
+      if (
+        !item.localizations ||
+        typeof item.localizations !== "object" ||
+        Array.isArray(item.localizations)
+      )
+        error(`${item.id}: неверные локализации`);
+      for (const [locale, translation] of Object.entries(item.localizations)) {
+        if (
+          !/^[a-z]{2}(?:-[A-Z]{2})?$/.test(locale) ||
+          !translation ||
+          typeof translation !== "object" ||
+          Array.isArray(translation) ||
+          ![
+            translation.name,
+            translation.description,
+            translation.category,
+          ].every(
+            (value, i) =>
+              typeof value === "string" &&
+              value.trim().length > 0 &&
+              value.trim().length <= [100, 500, 80][i],
+          )
+        )
+          error(`${item.id}: неверная локализация ${locale}`);
+      }
+    }
     if (
       ![item.name, item.description, item.category].every(
         (value, i) =>

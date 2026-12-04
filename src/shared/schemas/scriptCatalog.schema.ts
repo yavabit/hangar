@@ -9,6 +9,16 @@ export const CatalogEntrySchema = z
     name: z.string().trim().min(1).max(100),
     description: z.string().trim().min(1).max(500),
     category: z.string().trim().min(1).max(80),
+    localizations: z
+      .record(
+        z.string().regex(/^[a-z]{2}(?:-[A-Z]{2})?$/),
+        z.object({
+          name: z.string().trim().min(1).max(100),
+          description: z.string().trim().min(1).max(500),
+          category: z.string().trim().min(1).max(80),
+        }),
+      )
+      .optional(),
     platforms: z.array(z.enum(["win32", "linux", "darwin"])).min(1),
     type: z.enum(["ps1", "bat", "cmd", "sh"]),
     sha256: z.string().regex(/^[a-f0-9]{64}$/),
