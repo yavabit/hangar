@@ -1,5 +1,5 @@
 import { FC, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Folders as FoldersIcon, Inbox, Rows3 } from "lucide-react";
 import { Segmented } from "antd";
 import { Filters } from "@renderer/shared/components/Filters/Filters";
@@ -27,9 +27,13 @@ import {
 import { pluralize } from "@renderer/shared/utils/pluralize";
 import { Folders } from "./components/Folders/Folders";
 import { Onboarding } from "./components/Onboarding/Onboarding";
+import { AddOrEditFolderModal } from "./components/Modals/AddFolderModal";
+import { useFolders } from "@renderer/shared/hooks/useFolders";
 
 export const Projects: FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { addFolder } = useFolders();
   const folders = useAppStore((s) => s.folders);
   const projects = useAppStore((s) => s.projects);
   const view = useUiStore((s) => s.view);
@@ -44,6 +48,10 @@ export const Projects: FC = () => {
 
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
+  const suggestion = new URLSearchParams(location.search);
+  const suggestedAction = suggestion.get("create");
+  const suggestedName = (suggestion.get("name") ?? "").trim().slice(0, 200);
+  const suggestedPath = suggestion.get("path") ?? "";
 
   const isSearching = filters.search.trim().length > 0;
 
@@ -215,8 +223,28 @@ export const Projects: FC = () => {
       {view === "all" && unfiledDropTarget}
       {renderContent()}
       <ProjectModal
-        isOpen={addModalOpen}
-        onClose={() => setAddModalOpen(false)}
+        isOpen={addModalOpen || suggestedAction === "project"}
+        defaults={
+          suggestedName
+            ? {
+                name: suggestedName,
+                ...(suggestedPath ? { path: suggestedPath } : {}),
+              }
+            : undefined
+        }
+        onClose={() => {
+          setAddModalOpen(false);
+          if (suggestedAction === "project")
+            navigate(location.pathname, { replace: true });
+        }}
+      />
+      <AddOrEditFolderModal
+        isOpen={suggestedAction === "folder"}
+        defaultName={suggestedName}
+        onFinish={(values) => void addFolder(values)}
+        onClose={() => {
+          navigate(location.pathname, { replace: true });
+        }}
       />
       <ImportProjectsModal
         isOpen={importModalOpen}

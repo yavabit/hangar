@@ -8,6 +8,7 @@ const paletteChannels = new Set([
   "projects:openFolder",
   "projects:openInIde",
   "projects:openTerminal",
+  "projects:suggestions",
   "git:branches",
   "git:switchBranch",
 ]);

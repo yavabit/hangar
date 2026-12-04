@@ -4,6 +4,8 @@ import {
   Check,
   Cloud,
   Folder as FolderIcon,
+  FolderPlus,
+  Plus,
   GitBranch,
   Search,
   Star,
@@ -31,7 +33,15 @@ const MAX_RESULTS = 50;
 
 type PaletteItem =
   | { type: "project"; key: string; project: Project; score: number }
-  | { type: "folder"; key: string; folder: Folder; score: number };
+  | { type: "folder"; key: string; folder: Folder; score: number }
+  | {
+      type: "action";
+      key: string;
+      action: "project" | "folder";
+      name: string;
+      score: number;
+    }
+  | { type: "disk"; key: string; name: string; path: string; score: number };
 
 type BranchItem = { name: string; remote: boolean; current: boolean };
 
@@ -89,6 +99,10 @@ export const PaletteView: FC<PaletteViewProps> = ({
   const { showSuccess, showError } = useAppNotification();
 
   const [query, setQuery] = useState("");
+  const [diskResults, setDiskResults] = useState<{
+    query: string;
+    items: { name: string; path: string }[];
+  }>({ query: "", items: [] });
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [branchMode, setBranchMode] = useState<{
@@ -97,6 +111,26 @@ export const PaletteView: FC<PaletteViewProps> = ({
   } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 3 || favoritesOnly || branchMode) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      void window.api.projects
+        .suggestions(q)
+        .then((items) => {
+          if (active) setDiskResults({ query: q, items });
+        })
+        .catch(() => {
+          if (active) setDiskResults({ query: q, items: [] });
+        });
+    }, 600);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [query, favoritesOnly, branchMode]);
 
   useEffect(() => {
     const focus = (): void => {
@@ -165,10 +199,49 @@ export const PaletteView: FC<PaletteViewProps> = ({
       }))
       .filter((item) => item.score > 0);
 
+    const actions: PaletteItem[] = [];
+    if (!favoritesOnly) {
+      const name = query.trim();
+      if (!projects.some((p) => p.name.trim().toLocaleLowerCase() === q))
+        actions.push({
+          type: "action",
+          key: "action-project",
+          action: "project",
+          name,
+          score: 0,
+        });
+      if (!folders.some((f) => f.name.trim().toLocaleLowerCase() === q))
+        actions.push({
+          type: "action",
+          key: "action-folder",
+          action: "folder",
+          name,
+          score: 0,
+        });
+    }
+    const diskItems: PaletteItem[] =
+      !favoritesOnly && diskResults.query === query.trim()
+        ? diskResults.items.map((item) => ({
+            type: "disk",
+            key: `disk:${item.path}`,
+            name: item.name,
+            path: item.path,
+            score: 1,
+          }))
+        : [];
     return [...projectItems, ...folderItems]
       .sort((a, b) => b.score - a.score)
-      .slice(0, MAX_RESULTS);
-  }, [query, projects, folders, folderNames, resolvePath, favoritesOnly]);
+      .slice(0, MAX_RESULTS - actions.length - diskItems.length)
+      .concat(diskItems, actions);
+  }, [
+    query,
+    projects,
+    folders,
+    folderNames,
+    resolvePath,
+    favoritesOnly,
+    diskResults,
+  ]);
 
   const branchItems = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -265,6 +338,25 @@ export const PaletteView: FC<PaletteViewProps> = ({
       return;
     }
 
+    if (item.type === "disk") {
+      const params = new URLSearchParams({
+        create: "project",
+        name: item.name,
+        path: item.path,
+      });
+      onNavigate(`/?${params.toString()}`);
+      onClose();
+      return;
+    }
+    if (item.type === "action") {
+      const params = new URLSearchParams({
+        create: item.action,
+        name: item.name,
+      });
+      onNavigate(`/?${params.toString()}`);
+      onClose();
+      return;
+    }
     if (item.type === "folder") {
       onNavigate(`/folder/${item.folder.id}`);
       onClose();
@@ -482,7 +574,7 @@ export const PaletteView: FC<PaletteViewProps> = ({
               >
                 {item.type === "project" ? (
                   renderProject(item.project)
-                ) : (
+                ) : item.type === "folder" ? (
                   <>
                     <span
                       className="palette__icon palette__icon--folder"
@@ -499,6 +591,41 @@ export const PaletteView: FC<PaletteViewProps> = ({
                         folderNames.has(item.folder.parentId)
                           ? `Папка в ${folderNames.get(item.folder.parentId)} · перейти`
                           : "Папка · перейти"}
+                      </div>
+                    </div>
+                  </>
+                ) : item.type === "disk" ? (
+                  <>
+                    <span className="palette__icon">
+                      <Plus size={15} />
+                    </span>
+                    <div className="palette__main">
+                      <div className="palette__title">
+                        Добавить проект «{item.name}»
+                      </div>
+                      <div className="palette__subtitle">
+                        Найден в папке алиаса · {item.path}
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <span className="palette__icon">
+                      {item.action === "project" ? (
+                        <Plus size={15} />
+                      ) : (
+                        <FolderPlus size={15} />
+                      )}
+                    </span>
+                    <div className="palette__main">
+                      <div className="palette__title">
+                        {item.action === "project"
+                          ? "Добавить проект"
+                          : "Создать папку"}{" "}
+                        «{item.name}»
+                      </div>
+                      <div className="palette__subtitle">
+                        Открыть форму в Hangar
                       </div>
                     </div>
                   </>

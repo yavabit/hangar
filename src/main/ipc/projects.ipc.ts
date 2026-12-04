@@ -15,6 +15,7 @@ import { ProjectService } from "../services/projects.service";
 import { StatusService } from "../services/status.service";
 import { ActivityService } from "../services/projectActivity.service";
 import { validateSender } from "./validateSender";
+import { findProjectSuggestions } from "../services/projectSuggestions.service";
 
 const withDefaults = (project: NewProject): Omit<Project, "id"> =>
   ProjectSchema.omit({ id: true }).parse({
@@ -34,6 +35,9 @@ const inspectInBackground = (projects: Project[]): void => {
 };
 
 export function registerProjectsIpc(): void {
+  ipcMain.handle("projects:suggestions", (_event, query: unknown) =>
+    findProjectSuggestions(query),
+  );
   ipcMain.handle("projects:getAll", () => {
     return ProjectsStorage.getAll();
   });

@@ -21,6 +21,7 @@ type AddOrEditFolderModalProps = {
   editModalData?: Folder;
   /** Родитель новой папки по умолчанию — например, папка, со страницы которой её создают */
   defaultParentId?: Folder["id"];
+  defaultName?: string;
   onFinish: (folder: FolderFormValues, id?: Folder["id"]) => void;
   onClose: () => void;
 };
@@ -29,6 +30,7 @@ export const AddOrEditFolderModal: FC<AddOrEditFolderModalProps> = ({
   isOpen,
   editModalData,
   defaultParentId,
+  defaultName,
   onClose,
   onFinish,
 }) => {
@@ -116,7 +118,7 @@ export const AddOrEditFolderModal: FC<AddOrEditFolderModalProps> = ({
                 taskTrackerUrl: editModalData.taskTrackerUrl,
                 color: editModalData.color,
               }
-            : { parentId: defaultParentId }
+            : { parentId: defaultParentId, name: defaultName }
         }
       >
         <Form.Item
