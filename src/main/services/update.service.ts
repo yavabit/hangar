@@ -4,7 +4,6 @@ import type { UpdateState, UpdateStatus } from "../../shared/api/api.types";
 import { SettingsStorage } from "../storage/settings.storage";
 import { setQuitting } from "../window";
 
-const FIRST_CHECK_DELAY_MS = 30_000;
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const RELEASES_URL = "https://github.com/yavabit/hangar/releases";
 
@@ -18,7 +17,6 @@ const isPrereleaseVersion = (version: string): boolean => version.includes("-");
 
 let state: UpdateState = { state: "idle" };
 let checkedAt: string | null = null;
-let firstCheckTimer: NodeJS.Timeout | undefined;
 let checkTimer: NodeJS.Timeout | undefined;
 const listeners = new Set<Listener>();
 
@@ -98,7 +96,6 @@ export class UpdateService {
    * проверка по кнопке работает всегда
    */
   static applySettings(): void {
-    clearTimeout(firstCheckTimer);
     clearInterval(checkTimer);
 
     if (state.state === "disabled") {
@@ -114,7 +111,7 @@ export class UpdateService {
       return;
     }
 
-    firstCheckTimer = setTimeout(() => void this.check(), FIRST_CHECK_DELAY_MS);
+    void this.check();
     checkTimer = setInterval(() => void this.check(), CHECK_INTERVAL_MS);
   }
 
