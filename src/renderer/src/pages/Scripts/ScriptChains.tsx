@@ -1,3 +1,7 @@
+import {
+  useLanguage,
+  useTranslation,
+} from "@renderer/shared/hooks/useTranslation";
 import { FC, useEffect, useState } from "react";
 import { Button, Input, Modal, Switch } from "antd";
 import {
@@ -16,6 +20,7 @@ import type { ChainStatus } from "@common/api/api.types";
 import { getIpcErrorMessage } from "@renderer/shared/utils/ipcError";
 import { EmptyState } from "@renderer/shared/components/EmptyState/EmptyState";
 import { CardAction } from "@renderer/shared/components/UI/CardAction/CardAction";
+import { formatCount } from "@renderer/shared/i18n/counts";
 
 const withOccurrenceKeys = (
   ids: string[],
@@ -32,6 +37,8 @@ export const ScriptChains: FC<{
   scripts: Script[];
   onOpenScript: (script: Script) => void;
 }> = ({ scripts, onOpenScript }) => {
+  const t = useTranslation();
+  const language = useLanguage();
   const [chains, setChains] = useState<ScriptChain[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [statuses, setStatuses] = useState<ChainStatus[]>([]);
@@ -110,8 +117,8 @@ export const ScriptChains: FC<{
       <div className="script-chains__heading">
         <Input.Search
           allowClear
-          placeholder="Поиск цепочек"
-          aria-label="Поиск цепочек"
+          placeholder={t("chainSearch")}
+          aria-label={t("chainSearch")}
           value={chainQuery}
           onChange={(e) => setChainQuery(e.target.value)}
         />
@@ -122,15 +129,15 @@ export const ScriptChains: FC<{
             setDraft({ id: crypto.randomUUID(), name: "", scriptIds: [] })
           }
         >
-          Создать цепочку
+          {t("chainCreate")}
         </Button>
       </div>
       {error && <p role="alert">{error}</p>}
       {loaded && chains.length === 0 && (
         <div className="glass scripts-page__empty">
           <EmptyState
-            title="Цепочек пока нет"
-            description="Создайте цепочку, чтобы запускать скрипты последовательно."
+            title={t("chainEmpty")}
+            description={t("chainEmptyHint")}
           />
         </div>
       )}
@@ -141,8 +148,8 @@ export const ScriptChains: FC<{
             .includes(chainQuery.trim().toLocaleLowerCase()),
         ) && (
           <EmptyState
-            title="Ничего не найдено"
-            description="Попробуйте изменить поисковый запрос."
+            title={t("nothingFound")}
+            description={t("tryDifferentQuery")}
           />
         )}
       <div className="script-chains__grid">
@@ -166,7 +173,9 @@ export const ScriptChains: FC<{
                   </span>
                   <div>
                     <strong>{chain.name}</strong>
-                    <small>{chain.scriptIds.length} шагов</small>
+                    <small>
+                      {formatCount("step", chain.scriptIds.length, language)}
+                    </small>
                   </div>
                 </div>
                 {chain.description && (
@@ -196,10 +205,10 @@ export const ScriptChains: FC<{
                             {scripts.find((s) => s.id === id)?.name}
                           </button>
                         ) : (
-                          <span>Скрипт удалён</span>
+                          <span>{t("chainDeletedScript")}</span>
                         )}
                         {running && status.index === index
-                          ? " · выполняется"
+                          ? ` · ${t("chainRunning").toLowerCase()}`
                           : ""}
                       </li>
                     ),
@@ -216,10 +225,10 @@ export const ScriptChains: FC<{
                     <span />
                     {
                       {
-                        running: "Выполняется",
-                        success: "Завершена",
-                        error: "Ошибка",
-                        stopped: "Остановлена",
+                        running: t("chainRunning"),
+                        success: t("chainDone"),
+                        error: t("chainError"),
+                        stopped: t("chainStopped"),
                       }[status.state]
                     }
                     {status.message && `: ${status.message}`}
@@ -227,15 +236,15 @@ export const ScriptChains: FC<{
                 ) : (
                   <div className="script-chains__last-run">
                     {chain.lastRunAt
-                      ? `Запущена: ${new Date(chain.lastRunAt).toLocaleString("ru-RU")}`
-                      : "Ещё не запускалась"}
+                      ? `${t("chainLastRun")}: ${new Date(chain.lastRunAt).toLocaleString(language === "ru" ? "ru-RU" : "en-US")}`
+                      : t("chainNever")}
                   </div>
                 )}
                 <div className="script-chains__actions">
                   {running ? (
                     <CardAction
-                      title="Остановить"
-                      label="Остановить"
+                      title={t("stop")}
+                      label={t("stop")}
                       icon={<Square size={14} />}
                       onClick={() =>
                         void act(() => window.api.chains.stop(chain.id))
@@ -243,8 +252,8 @@ export const ScriptChains: FC<{
                     />
                   ) : (
                     <CardAction
-                      title="Запустить"
-                      label="Запустить"
+                      title={t("run")}
+                      label={t("run")}
                       variant="primary"
                       icon={<Play size={14} />}
                       onClick={() =>
@@ -253,7 +262,7 @@ export const ScriptChains: FC<{
                     />
                   )}
                   <CardAction
-                    title="Изменить"
+                    title={t("edit")}
                     icon={<Pencil size={14} />}
                     disabled={running}
                     onClick={() =>
@@ -261,17 +270,16 @@ export const ScriptChains: FC<{
                     }
                   />
                   <CardAction
-                    title="Удалить"
+                    title={t("delete")}
                     variant="danger"
                     icon={<Trash2 size={14} />}
                     disabled={running}
                     onClick={() =>
                       modal.confirm({
-                        title: `Удалить «${chain.name}»?`,
-                        content:
-                          "Цепочка будет удалена. Сами скрипты останутся на месте.",
-                        okText: "Удалить",
-                        cancelText: "Отмена",
+                        title: `${t("delete")} «${chain.name}»?`,
+                        content: t("chainDeleteHint"),
+                        okText: t("delete"),
+                        cancelText: t("cancel"),
                         okButtonProps: { danger: true },
                         onOk: () =>
                           act(async () =>
@@ -286,12 +294,12 @@ export const ScriptChains: FC<{
           })}
       </div>
       <Modal
-        title="Цепочка скриптов"
+        title={t("chainTitle")}
         width={760}
         styles={{ body: { maxHeight: "65vh", overflowY: "auto" } }}
         open={!!draft}
         onCancel={() => setDraft(null)}
-        okText="Сохранить"
+        okText={t("save")}
         okButtonProps={{
           disabled: !draft?.name.trim() || !draft.scriptIds.length,
         }}
@@ -306,15 +314,15 @@ export const ScriptChains: FC<{
         {draft && (
           <div className="script-chains__editor">
             <Input
-              aria-label="Название цепочки"
-              placeholder="Название цепочки"
+              aria-label={t("chainName")}
+              placeholder={t("chainName")}
               value={draft.name}
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
               maxLength={120}
             />
             <Input.TextArea
-              aria-label="Описание цепочки"
-              placeholder="Описание (необязательно)"
+              aria-label={t("chainDescription")}
+              placeholder={t("optionalDescription")}
               value={draft.description ?? ""}
               onChange={(e) =>
                 setDraft({ ...draft, description: e.target.value })
@@ -324,11 +332,11 @@ export const ScriptChains: FC<{
             />
             <div className="script-chains__columns">
               <div className="script-chains__library">
-                <strong>Доступные скрипты</strong>
+                <strong>{t("chainAvailable")}</strong>
                 <Input.Search
                   allowClear
-                  placeholder="Найти скрипт"
-                  aria-label="Найти скрипт для цепочки"
+                  placeholder={t("chainFind")}
+                  aria-label={t("chainFindLabel")}
                   value={scriptQuery}
                   onChange={(e) => setScriptQuery(e.target.value)}
                 />
@@ -362,21 +370,19 @@ export const ScriptChains: FC<{
                         }
                       >
                         <span title={s.name}>{s.name}</span>
-                        <Plus size={16} aria-label="Добавить" />
+                        <Plus size={16} aria-label={t("add")} />
                       </button>
                     ))}
-                  {!scripts.length && (
-                    <span>Сначала добавьте скрипты в Hangar.</span>
-                  )}
+                  {!scripts.length && <span>{t("chainAddFirst")}</span>}
                 </div>
-                <small>Нажмите на скрипт, чтобы добавить его в цепочку.</small>
+                <small>{t("chainClickHint")}</small>
               </div>
               <div className="script-chains__sequence">
-                <strong>Порядок запуска</strong>
-                <small>Перетащите шаг или используйте стрелки.</small>
+                <strong>{t("chainOrder")}</strong>
+                <small>{t("chainMoveHint")}</small>
                 {!draft.scriptIds.length && (
                   <div className="script-chains__placeholder">
-                    Добавьте первый скрипт из списка слева
+                    {t("chainFirstStep")}
                   </div>
                 )}
                 {withOccurrenceKeys(draft.scriptIds).map(
@@ -410,12 +416,12 @@ export const ScriptChains: FC<{
                       <GripVertical size={16} />
                       <span className="script-chains__step-name">
                         {scripts.find((s) => s.id === id)?.name ??
-                          "Скрипт удалён"}
+                          t("chainDeletedScript")}
                       </span>
                       <label className="script-chains__close-after">
                         <Switch
                           size="small"
-                          aria-label={`Закрывать окно после выполнения: ${scripts.find((s) => s.id === id)?.name ?? "скрипт"}`}
+                          aria-label={`${t("chainCloseLabel")}: ${scripts.find((s) => s.id === id)?.name ?? t("chainScript")}`}
                           checked={
                             draft.closeAfterRun?.[index] ??
                             scripts.find((s) => s.id === id)?.closeAfterRun ??
@@ -433,13 +439,13 @@ export const ScriptChains: FC<{
                             setDraft({ ...draft, closeAfterRun: flags });
                           }}
                         />
-                        Закрывать
+                        {t("chainClose")}
                       </label>
                       <Button
                         type="text"
                         size="small"
                         disabled={index === 0}
-                        aria-label="Переместить шаг вверх"
+                        aria-label={t("chainMoveUp")}
                         icon={<ArrowUp size={14} />}
                         onClick={() => moveStep(index, index - 1)}
                       />
@@ -447,14 +453,14 @@ export const ScriptChains: FC<{
                         type="text"
                         size="small"
                         disabled={index === draft.scriptIds.length - 1}
-                        aria-label="Переместить шаг вниз"
+                        aria-label={t("chainMoveDown")}
                         icon={<ArrowDown size={14} />}
                         onClick={() => moveStep(index, index + 1)}
                       />
                       <Button
                         type="text"
                         size="small"
-                        aria-label="Убрать шаг"
+                        aria-label={t("chainRemoveStep")}
                         icon={<Trash2 size={14} />}
                         onClick={() =>
                           setDraft({

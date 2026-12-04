@@ -23,7 +23,11 @@ import { usePathAliases } from "@renderer/shared/hooks/usePathAliases";
 import { useFolderTree } from "@renderer/shared/hooks/useFolderTree";
 import { projectsApi } from "@renderer/shared/api/projects.api";
 import { getIpcErrorMessage } from "@renderer/shared/utils/ipcError";
-import { pluralize } from "@renderer/shared/utils/pluralize";
+import { formatCount } from "@renderer/shared/i18n/counts";
+import {
+  useLanguage,
+  useTranslation,
+} from "@renderer/shared/hooks/useTranslation";
 import type { ScanCandidate } from "@common/api/api.types";
 import type { Folder } from "@schemas/store.schema";
 
@@ -44,6 +48,8 @@ export const ImportProjectsModal: FC<ImportProjectsModalProps> = ({
   onClose,
   defaultFolderId,
 }) => {
+  const t = useTranslation();
+  const language = useLanguage();
   const projects = useAppStore((s) => s.projects);
   const tree = useFolderTree();
   const { importProjects } = useProjects();
@@ -154,7 +160,7 @@ export const ImportProjectsModal: FC<ImportProjectsModalProps> = ({
 
   return (
     <Modal
-      title="Импорт проектов"
+      title={t("importTitle")}
       open={isOpen}
       onCancel={handleClose}
       width={720}
@@ -169,7 +175,7 @@ export const ImportProjectsModal: FC<ImportProjectsModalProps> = ({
       destroyOnHidden
       footer={[
         <Button key="cancel" onClick={handleClose}>
-          Отмена
+          {t("cancel")}
         </Button>,
         <Button
           key="import"
@@ -179,29 +185,26 @@ export const ImportProjectsModal: FC<ImportProjectsModalProps> = ({
           onClick={handleImport}
         >
           {selectedCount
-            ? `Добавить ${selectedCount} ${pluralize(selectedCount, ["проект", "проекта", "проектов"])}`
-            : "Добавить"}
+            ? `${t("add")} ${formatCount("project", selectedCount, language)}`
+            : t("add")}
         </Button>,
       ]}
     >
       <Typography.Paragraph type="secondary">
-        Выберите папку, в которой лежат проекты. Проектом считается папка с{" "}
-        <code>.git</code> или файлом вроде <code>package.json</code>,{" "}
-        <code>pyproject.toml</code>, <code>go.mod</code>. Пути внутри алиасов
-        сохранятся через алиас.
+        {t("importDescription")}
       </Typography.Paragraph>
 
       <Form
         layout="vertical"
         onKeyDown={submitOnEnter(() => void handleScan())}
       >
-        <Form.Item label="Где искать">
+        <Form.Item label={t("importRoot")}>
           <SelectFolder onSelect={setRootPath} />
         </Form.Item>
         <Flex gap={16} align="end" wrap="wrap">
           <Form.Item
-            label="Глубина поиска"
-            tooltip="Сколько уровней вложенных папок просматривать"
+            label={t("importDepth")}
+            tooltip={t("importDepthHint")}
             style={{ marginBottom: 0 }}
           >
             <InputNumber
@@ -212,7 +215,7 @@ export const ImportProjectsModal: FC<ImportProjectsModalProps> = ({
             />
           </Form.Item>
           <Form.Item
-            label="Добавить в папку"
+            label={t("importTarget")}
             style={{ marginBottom: 0, flex: 1, minWidth: 200 }}
           >
             <FolderSelect value={folderId} onChange={setFolderId} />
@@ -225,7 +228,7 @@ export const ImportProjectsModal: FC<ImportProjectsModalProps> = ({
             loading={scanning}
             onClick={handleScan}
           >
-            Найти проекты
+            {t("importFind")}
           </Button>
         </Flex>
       </Form>
@@ -236,14 +239,14 @@ export const ImportProjectsModal: FC<ImportProjectsModalProps> = ({
 
       {scanning && (
         <div style={{ textAlign: "center", padding: 32 }}>
-          <Spin description="Ищем проекты…" />
+          <Spin description={t("importSearching")} />
         </div>
       )}
 
       {!scanning && candidates && (
         <div className="import-list">
           {candidates.length === 0 ? (
-            <Empty description="Проекты не найдены. Попробуйте увеличить глубину поиска" />
+            <Empty description={t("importNone")} />
           ) : (
             <>
               {hasStructure && (
@@ -255,11 +258,11 @@ export const ImportProjectsModal: FC<ImportProjectsModalProps> = ({
                   />
                   <FolderTree size={15} />
                   <span>
-                    Создать папки по структуре на диске
+                    {t("importStructure")}
                     <span className="import-list__hint">
                       {structureFits
-                        ? "Например, «Заказчик 1» для …\\Заказчик 1\\shop-api. Существующие папки с тем же названием переиспользуются"
-                        : "Выбранная папка уже третьего уровня — вложить в неё папки нельзя"}
+                        ? t("importStructureHint")
+                        : t("importStructureDisabled")}
                     </span>
                   </span>
                 </label>
@@ -277,7 +280,8 @@ export const ImportProjectsModal: FC<ImportProjectsModalProps> = ({
                     )
                   }
                 >
-                  Найдено {candidates.length}, новых {available.length}
+                  {t("importFound")} {candidates.length}, {t("importNew")}{" "}
+                  {available.length}
                 </Checkbox>
               </div>
               <div className="import-list__items">
@@ -319,7 +323,9 @@ export const ImportProjectsModal: FC<ImportProjectsModalProps> = ({
                               git
                             </Tag>
                           )}
-                          {exists && <Tag color="default">уже добавлен</Tag>}
+                          {exists && (
+                            <Tag color="default">{t("importExisting")}</Tag>
+                          )}
                         </div>
                         <ProjectPath path={candidate.path} />
                       </div>

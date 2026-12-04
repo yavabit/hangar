@@ -1,16 +1,17 @@
 /** Цвета папок на выбор. Без цвета папка берёт цвет родителя, а на верхнем уровне — акцентный */
-export const FOLDER_COLORS: { value: string; label: string }[] = [
-  { value: "#6366f1", label: "Индиго" },
-  { value: "#3b82f6", label: "Синий" },
-  { value: "#06b6d4", label: "Бирюзовый" },
-  { value: "#10b981", label: "Зелёный" },
-  { value: "#84cc16", label: "Салатовый" },
-  { value: "#f59e0b", label: "Янтарный" },
-  { value: "#f97316", label: "Оранжевый" },
-  { value: "#ef4444", label: "Красный" },
-  { value: "#ec4899", label: "Розовый" },
-  { value: "#a855f7", label: "Фиолетовый" },
-  { value: "#64748b", label: "Серый" },
+import type { MessageKey } from "@renderer/shared/i18n/messages";
+export const FOLDER_COLORS: { value: string; label: MessageKey }[] = [
+  { value: "#6366f1", label: "colorIndigo" },
+  { value: "#3b82f6", label: "colorBlue" },
+  { value: "#06b6d4", label: "colorCyan" },
+  { value: "#10b981", label: "colorGreen" },
+  { value: "#84cc16", label: "colorLime" },
+  { value: "#f59e0b", label: "colorAmber" },
+  { value: "#f97316", label: "colorOrange" },
+  { value: "#ef4444", label: "colorRed" },
+  { value: "#ec4899", label: "colorPink" },
+  { value: "#a855f7", label: "colorPurple" },
+  { value: "#64748b", label: "colorGray" },
 ];
 
 /** CSS-переменная с цветом папки: стили берут из неё фон и цвет значка */

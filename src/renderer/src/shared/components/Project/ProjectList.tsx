@@ -9,6 +9,7 @@ import { PROJECT_DRAG_TYPE } from "@renderer/shared/utils/dragAndDrop";
 import { startDragPreview } from "@renderer/shared/utils/dragPreview";
 import { EmptyState } from "../EmptyState/EmptyState";
 import { ProjectModal } from "../Modals/ProjectModal";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 
 type ProjectListProps = {
   items: ProjectType[];
@@ -37,9 +38,10 @@ export const ProjectList: FC<ProjectListProps> = ({
   items = [],
   showEmpty = true,
   showFolder = false,
-  emptyDescription = "Проектов не найдено",
+  emptyDescription,
   emptyExtra,
 }) => {
+  const t = useTranslation();
   const folders = useAppStore((s) => s.folders);
   const health = useAppStore((s) => s.health);
   const layout = useUiStore((s) => s.layout);
@@ -64,7 +66,10 @@ export const ProjectList: FC<ProjectListProps> = ({
 
   if (items.length === 0) {
     return showEmpty ? (
-      <EmptyState title={emptyDescription} actions={emptyExtra} />
+      <EmptyState
+        title={emptyDescription ?? t("noProjectsFound")}
+        actions={emptyExtra}
+      />
     ) : null;
   }
 

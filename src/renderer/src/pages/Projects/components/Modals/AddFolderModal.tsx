@@ -1,3 +1,4 @@
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 import { Folder } from "@schemas/store.schema";
 import { Form, Input, Modal } from "antd";
 import { FC, useCallback } from "react";
@@ -34,6 +35,7 @@ export const AddOrEditFolderModal: FC<AddOrEditFolderModalProps> = ({
   onClose,
   onFinish,
 }) => {
+  const t = useTranslation();
   const [form] = Form.useForm<FolderFormValues>();
   const tree = useFolderTree();
   const defaultTrackerUrl = useAppStore(
@@ -44,33 +46,31 @@ export const AddOrEditFolderModal: FC<AddOrEditFolderModalProps> = ({
   const isEdit = !!editModalData;
   const inheritedColor = tree.colorOf(parentId);
   const inheritedColorLabel =
-    parentId && inheritedColor ? "Как у родительской папки" : "Без цвета";
+    parentId && inheritedColor ? t("fmParentColor") : t("fmNoColor");
   const trackerSource = tree
     .pathOf(parentId)
     .reverse()
     .find((folder) => folder.taskTrackerUrl?.trim());
   const trackerPlaceholder = trackerSource
-    ? `Как у папки «${trackerSource.name}»: ${trackerSource.taskTrackerUrl}`
+    ? `${t("fmInheritedFolder")} «${trackerSource.name}»: ${trackerSource.taskTrackerUrl}`
     : defaultTrackerUrl.trim()
-      ? `Как в настройках: ${defaultTrackerUrl.trim()}`
-      : "Не задан — ни в настройках, ни у родительских папок";
+      ? `${t("fmInheritedSettings")}: ${defaultTrackerUrl.trim()}`
+      : t("fmNotSet");
 
   const disabledReason = useCallback(
     (folder: Folder): string | null => {
       if (!editModalData) {
-        return tree.canCreateIn(folder.id) ? null : "уже 3-й уровень";
+        return tree.canCreateIn(folder.id) ? null : t("fmMaxDepth");
       }
       if (folder.id === editModalData.id) {
-        return "эта папка";
+        return t("fmThisFolder");
       }
       if (getDescendantIds(tree.folders, editModalData.id).has(folder.id)) {
-        return "вложена в неё";
+        return t("fmDescendant");
       }
-      return tree.canMove(editModalData.id, folder.id)
-        ? null
-        : "будет глубже 3 уровней";
+      return tree.canMove(editModalData.id, folder.id) ? null : t("fmTooDeep");
     },
-    [editModalData, tree],
+    [editModalData, tree, t],
   );
 
   const handleOk = async (): Promise<void> => {
@@ -96,12 +96,12 @@ export const AddOrEditFolderModal: FC<AddOrEditFolderModalProps> = ({
 
   return (
     <Modal
-      title={isEdit ? "Редактирование папки" : "Новая папка"}
+      title={isEdit ? t("fmEdit") : t("newFolder")}
       open={isOpen}
       onOk={handleOk}
       onCancel={onClose}
-      okText={isEdit ? "Сохранить" : "Создать"}
-      cancelText="Отмена"
+      okText={isEdit ? t("save") : t("create")}
+      cancelText={t("cancel")}
       destroyOnHidden
     >
       <Form
@@ -122,48 +122,48 @@ export const AddOrEditFolderModal: FC<AddOrEditFolderModalProps> = ({
         }
       >
         <Form.Item
-          label="Название"
+          label={t("name")}
           name="name"
           rules={[
             {
               required: true,
               whitespace: true,
-              message: "Введите название папки",
+              message: t("fmNameRequired"),
             },
           ]}
         >
-          <Input placeholder="Например: Заказчик 1" autoFocus />
+          <Input placeholder={t("fmNameHint")} autoFocus />
         </Form.Item>
         <Form.Item
-          label="Внутри папки"
+          label={t("fmParent")}
           name="parentId"
-          tooltip={`Папки вкладываются не глубже ${MAX_FOLDER_DEPTH} уровней. Недоступные варианты отмечены серым`}
+          tooltip={`${t("fmDepthBefore")} ${MAX_FOLDER_DEPTH} ${t("fmDepthAfter")}`}
         >
           <FolderSelect
-            placeholder="На верхнем уровне"
+            placeholder={t("fmRoot")}
             disabledReason={disabledReason}
           />
         </Form.Item>
-        <Form.Item label="Цвет" name="color">
+        <Form.Item label={t("fmColor")} name="color">
           <FolderColorPicker
             inheritedColor={inheritedColor}
             inheritedLabel={inheritedColorLabel}
           />
         </Form.Item>
         <Form.Item
-          label="Таск-трекер"
+          label={t("sfTracker")}
           name="taskTrackerUrl"
-          tooltip="Свой адрес трекера для проектов этой папки и вложенных. Если не указан — берётся у родительской папки или из настроек"
+          tooltip={t("fmTrackerHelp")}
           rules={[
             {
               type: "url",
-              message: "Введите адрес, например https://jira.client.com/browse",
+              message: t("fmTrackerValid"),
             },
           ]}
         >
           <Input placeholder={trackerPlaceholder} allowClear />
         </Form.Item>
-        <Form.Item label="Описание" name="description">
+        <Form.Item label={t("description")} name="description">
           <Input.TextArea
             maxLength={100}
             showCount

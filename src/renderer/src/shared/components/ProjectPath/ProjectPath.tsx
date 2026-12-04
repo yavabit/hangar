@@ -3,6 +3,7 @@ import { Typography } from "antd";
 import { Tooltip } from "@renderer/shared/components/UI/Tooltip/Tooltip";
 import { findAlias, parseAliasPath } from "@common/utils/pathAliases";
 import { usePathAliases } from "@renderer/shared/hooks/usePathAliases";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 
 import "./ProjectPath.scss";
 
@@ -18,6 +19,7 @@ export const ProjectPath: FC<ProjectPathProps> = ({
   path,
   missing = false,
 }) => {
+  const t = useTranslation();
   const { aliases, resolvePath } = usePathAliases();
 
   const parsed = parseAliasPath(path);
@@ -26,10 +28,10 @@ export const ProjectPath: FC<ProjectPathProps> = ({
 
   const tooltip = (
     <div>
-      {missing && <div style={{ fontWeight: 600 }}>Папка не найдена</div>}
+      {missing && <div style={{ fontWeight: 600 }}>{t("folderMissing")}</div>}
       {parsed && !alias && (
         <div style={{ fontWeight: 600 }}>
-          Алиас {parsed.alias} не найден в настройках
+          {t("aliasMissing")}: {parsed.alias}
         </div>
       )}
       <div style={{ fontFamily: "monospace", wordBreak: "break-all" }}>

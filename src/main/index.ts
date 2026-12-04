@@ -16,7 +16,13 @@ import { registerGitIpc } from "./ipc/git.ipc";
 import { registerDevIpc } from "./ipc/dev.ipc";
 import { registerUpdateIpc } from "./ipc/update.ipc";
 import { registerScriptsIpc } from "./ipc/scripts.ipc";
-import { acknowledgeFocusedChains, registerChainsIpc } from "./ipc/chains.ipc";
+import { nativeText } from "./i18n/native";
+import { resolveLanguage } from "../shared/utils/language";
+import {
+  acknowledgeFocusedChains,
+  publishChainStatuses,
+  registerChainsIpc,
+} from "./ipc/chains.ipc";
 import { finishPendingDeletions } from "./services/undo.service";
 import { store, validateStore } from "./storage/store";
 import { SettingsStorage } from "./storage/settings.storage";
@@ -68,6 +74,19 @@ if (!app.requestSingleInstanceLock()) {
     registerScriptsIpc();
     registerChainsIpc();
 
+    let systemLanguage = resolveLanguage(
+      "system",
+      app.getPreferredSystemLanguages(),
+    );
+    app.on("browser-window-focus", () => {
+      const next = resolveLanguage("system", app.getPreferredSystemLanguages());
+      if (next === systemLanguage) return;
+      systemLanguage = next;
+      sendToRenderer("app:system-language", next);
+      rebuildTrayMenu();
+      publishChainStatuses();
+    });
+
     app.on("browser-window-created", (_, window) => {
       optimizer.watchWindowShortcuts(window);
     });
@@ -83,8 +102,8 @@ if (!app.requestSingleInstanceLock()) {
       void dialog.showMessageBox(mainWindow, {
         type: "warning",
         title: "Hangar",
-        message: "Данные приложения не прошли проверку",
-        detail: `${validation.message}\n\nКопия файла сохранена: ${validation.backupPath ?? "-"}`,
+        message: nativeText("invalidData"),
+        detail: `${validation.message}\n\n${nativeText("backupSaved")}: ${validation.backupPath ?? "-"}`,
       });
     }
 

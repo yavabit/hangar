@@ -17,6 +17,8 @@ export type AppStore = {
   loadError: string | null;
 
   settings: AppSettings;
+  systemLocale: string;
+  setSystemLocale: (locale: string) => void;
   projects: Project[];
   folders: Folder[];
   /** Есть ли папка на диске и состояние git. Приходит из main, не сохраняется */
@@ -66,6 +68,8 @@ export const useAppStore = create<AppStore>((set) => ({
   loadError: null,
 
   settings: DEFAULT_SETTINGS,
+  systemLocale: "en",
+  setSystemLocale: (systemLocale) => set({ systemLocale }),
   projects: [],
   folders: [],
   health: {},
@@ -87,6 +91,7 @@ export const useAppStore = create<AppStore>((set) => ({
 
       set({
         settings: state.settings,
+        systemLocale: state.systemLocale ?? navigator.language,
         projects: state.projects,
         folders: state.folders,
         health: state.health,

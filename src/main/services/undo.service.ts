@@ -1,4 +1,5 @@
 import { store } from "../storage/store";
+import { translateErrorMessage } from "../i18n/errors";
 import { sendToRenderer } from "../window";
 import { UNDO_DURATION_MS } from "../../shared/utils/undoDuration";
 import type {
@@ -49,7 +50,9 @@ export function registerUndo(
     } catch (error) {
       sendToRenderer(
         "app:undo-error",
-        error instanceof Error ? error.message : String(error),
+        translateErrorMessage(
+          error instanceof Error ? error.message : String(error),
+        ),
       );
     }
   };

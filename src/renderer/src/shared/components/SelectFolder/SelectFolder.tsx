@@ -2,6 +2,7 @@ import { FC, useState } from "react";
 import { Button, Flex, Typography, message } from "antd";
 import { FolderOpen, FolderPlus } from "lucide-react";
 import { api } from "@renderer/shared/api";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 
 const { Text } = Typography;
 
@@ -18,6 +19,7 @@ export const SelectFolder: FC<SelectFolderProps> = ({
   onSelect,
   path,
 }) => {
+  const t = useTranslation();
   const [localPath, setLocalPath] = useState<string | undefined>(path);
   const [loading, setLoading] = useState<boolean>(false);
 
@@ -35,7 +37,7 @@ export const SelectFolder: FC<SelectFolderProps> = ({
         onSelect?.(folderPath);
       }
     } catch (error: unknown) {
-      message.error("Ошибка при выборе папки");
+      message.error(t("selectFolderError"));
       console.log(error);
     } finally {
       setLoading(false);
@@ -70,7 +72,7 @@ export const SelectFolder: FC<SelectFolderProps> = ({
           whiteSpace: "nowrap",
         }}
       >
-        {currentPath || "Папка не выбрана"}
+        {currentPath || t("noFolderSelected")}
       </Text>
       <Button
         type="text"
@@ -79,7 +81,7 @@ export const SelectFolder: FC<SelectFolderProps> = ({
         onClick={handleSelectFolder}
         loading={loading}
       >
-        Обзор
+        {t("browse")}
       </Button>
     </Flex>
   );

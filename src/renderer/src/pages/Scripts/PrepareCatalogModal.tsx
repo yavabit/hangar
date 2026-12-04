@@ -1,3 +1,7 @@
+import {
+  useLanguage,
+  useTranslation,
+} from "@renderer/shared/hooks/useTranslation";
 import { FC, useEffect, useState } from "react";
 import { Alert, Button, Input, Modal, Select } from "antd";
 import type { Script } from "@schemas/store.schema";
@@ -8,6 +12,8 @@ export const PrepareCatalogModal: FC<{
   script: Script;
   onClose: () => void;
 }> = ({ script, onClose }) => {
+  const t = useTranslation();
+  const language = useLanguage();
   const [content, setContent] = useState("");
   const [revision, setRevision] = useState("");
   const [id, setId] = useState("");
@@ -65,14 +71,14 @@ export const PrepareCatalogModal: FC<{
     !!revision;
   return (
     <Modal
-      title="Подготовить скрипт для каталога"
+      title={t("proposalTitle")}
       open
       onCancel={onClose}
       width={760}
       styles={{ body: { maxHeight: "65vh", overflowY: "auto" } }}
       footer={
         <>
-          <Button onClick={onClose}>Закрыть</Button>
+          <Button onClick={onClose}>{t("close")}</Button>
           {!result && (
             <Button
               type="primary"
@@ -80,7 +86,7 @@ export const PrepareCatalogModal: FC<{
               loading={busy}
               onClick={() => void save()}
             >
-              Подготовить файлы
+              {t("proposalFiles")}
             </Button>
           )}
         </>
@@ -90,19 +96,18 @@ export const PrepareCatalogModal: FC<{
         <Alert
           type="success"
           showIcon
-          title="Файлы подготовлены"
+          title={t("proposalDone")}
           description={
             <div>
-              Папка: {result}
+              {t("proposalResult")}: {result}
               <p>
-                Скопируйте файл скрипта и запись из entry.json в свой клон
-                репозитория, проверьте изменения и создайте pull request.{" "}
+                {t("proposalResultHelp")}{" "}
                 <a
-                  href="https://github.com/yavabit/hangar/blob/master/script-catalog/README.md"
+                  href={`https://github.com/yavabit/hangar/blob/master/script-catalog/${language === "en" ? "README.en.md" : "README.md"}`}
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Инструкция по добавлению
+                  {t("proposalInstructions")}
                 </a>
               </p>
             </div>
@@ -113,21 +118,21 @@ export const PrepareCatalogModal: FC<{
           <Alert
             type="info"
             showIcon
-            title="Проверьте код перед отправкой"
-            description="Удалите личные пути, токены и другие секреты. Hangar подготовит копию и запись каталога, но не отправит их автоматически."
+            title={t("proposalReview")}
+            description={t("proposalReviewHint")}
           />
           {error && <Alert type="error" showIcon title={error} />}
           <label>
-            Идентификатор (латинские буквы, цифры и дефис)
+            {t("proposalId")}
             <Input
               value={id}
               onChange={(e) => setId(e.target.value)}
-              placeholder="например, clean-cache"
+              placeholder={t("proposalIdHint")}
               maxLength={80}
             />
           </label>
           <label>
-            Название
+            {t("name")}
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -135,7 +140,7 @@ export const PrepareCatalogModal: FC<{
             />
           </label>
           <label>
-            Описание
+            {t("description")}
             <Input.TextArea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -144,16 +149,16 @@ export const PrepareCatalogModal: FC<{
             />
           </label>
           <label>
-            Категория
+            {t("category")}
             <Input
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              placeholder="Например, Система"
+              placeholder={t("proposalCategoryHint")}
               maxLength={80}
             />
           </label>
           <label>
-            Поддерживаемые системы
+            {t("proposalSystems")}
             <Select
               mode="multiple"
               value={platforms}
@@ -165,9 +170,9 @@ export const PrepareCatalogModal: FC<{
               ]}
             />
           </label>
-          <strong>Содержимое скрипта</strong>
+          <strong>{t("proposalCode")}</strong>
           <pre className="catalog-proposal__code">
-            {content || (revision ? "Файл пуст" : "Загружаем…")}
+            {content || (revision ? t("proposalEmpty") : t("loading"))}
           </pre>
         </div>
       )}

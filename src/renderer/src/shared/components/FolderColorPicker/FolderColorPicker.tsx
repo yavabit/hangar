@@ -1,6 +1,7 @@
 import { FC } from "react";
 import { Check } from "lucide-react";
 import { Tooltip } from "@renderer/shared/components/UI/Tooltip/Tooltip";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 import {
   FOLDER_COLORS,
   folderColorStyle,
@@ -22,39 +23,42 @@ export const FolderColorPicker: FC<FolderColorPickerProps> = ({
   onChange,
   inheritedColor,
   inheritedLabel,
-}) => (
-  <div
-    className="folder-color-picker"
-    role="radiogroup"
-    aria-label="Цвет папки"
-  >
-    <Tooltip title={inheritedLabel}>
-      <button
-        type="button"
-        role="radio"
-        aria-checked={!value}
-        aria-label={inheritedLabel}
-        className={`folder-color-picker__swatch folder-color-picker__swatch--inherit ${!value ? "folder-color-picker__swatch--active" : ""}`}
-        style={folderColorStyle(inheritedColor)}
-        onClick={() => onChange?.(undefined)}
-      >
-        {!value && <Check size={13} strokeWidth={3} />}
-      </button>
-    </Tooltip>
-    {FOLDER_COLORS.map((color) => (
-      <Tooltip key={color.value} title={color.label}>
+}) => {
+  const t = useTranslation();
+  return (
+    <div
+      className="folder-color-picker"
+      role="radiogroup"
+      aria-label={t("colorFolder")}
+    >
+      <Tooltip title={inheritedLabel}>
         <button
           type="button"
           role="radio"
-          aria-checked={value === color.value}
-          aria-label={color.label}
-          className={`folder-color-picker__swatch ${value === color.value ? "folder-color-picker__swatch--active" : ""}`}
-          style={folderColorStyle(color.value)}
-          onClick={() => onChange?.(color.value)}
+          aria-checked={!value}
+          aria-label={inheritedLabel}
+          className={`folder-color-picker__swatch folder-color-picker__swatch--inherit ${!value ? "folder-color-picker__swatch--active" : ""}`}
+          style={folderColorStyle(inheritedColor)}
+          onClick={() => onChange?.(undefined)}
         >
-          {value === color.value && <Check size={13} strokeWidth={3} />}
+          {!value && <Check size={13} strokeWidth={3} />}
         </button>
       </Tooltip>
-    ))}
-  </div>
-);
+      {FOLDER_COLORS.map((color) => (
+        <Tooltip key={color.value} title={t(color.label)}>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={value === color.value}
+            aria-label={t(color.label)}
+            className={`folder-color-picker__swatch ${value === color.value ? "folder-color-picker__swatch--active" : ""}`}
+            style={folderColorStyle(color.value)}
+            onClick={() => onChange?.(color.value)}
+          >
+            {value === color.value && <Check size={13} strokeWidth={3} />}
+          </button>
+        </Tooltip>
+      ))}
+    </div>
+  );
+};

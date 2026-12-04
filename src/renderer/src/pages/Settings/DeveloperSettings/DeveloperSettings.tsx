@@ -1,3 +1,7 @@
+import {
+  useLanguage,
+  useTranslation,
+} from "@renderer/shared/hooks/useTranslation";
 import { FC, ReactNode } from "react";
 import { Modal, Switch } from "antd";
 import {
@@ -51,6 +55,8 @@ const Tool: FC<ToolProps> = ({
 
 /** Служебные инструменты: первый запуск, перенос данных, DevTools, сведения о сборке и системе */
 export const DeveloperSettings: FC = () => {
+  const t = useTranslation();
+  const language = useLanguage();
   const navigate = useNavigate();
   const { settings, updateSettings } = useSettings();
   const { showSuccess, showError } = useAppNotification();
@@ -61,20 +67,18 @@ export const DeveloperSettings: FC = () => {
   const [modal, modalContextHolder] = Modal.useModal();
 
   const enabled = settings.developer.enabled;
-  const relaunchText = packaged
-    ? "Приложение перезапустится"
-    : "Окна перезагрузятся";
+  const relaunchText = packaged ? t("devRelaunch") : t("devReload");
 
   const confirmReset = (): void => {
     modal.confirm({
-      title: "Стереть все данные?",
+      title: t("devResetTitle"),
       icon: (
         <Trash2 size={22} color="var(--danger)" style={{ marginRight: 10 }} />
       ),
-      content: `Будут удалены все проекты, папки, алиасы и настройки. ${relaunchText}.`,
-      okText: packaged ? "Стереть и перезапустить" : "Стереть",
+      content: `${t("devResetDescription")} ${relaunchText}.`,
+      okText: packaged ? t("devResetRestart") : t("devErase"),
       okButtonProps: { danger: true },
-      cancelText: "Отмена",
+      cancelText: t("cancel"),
       onOk: async () => {
         useUiStore.persist.clearStorage();
         await window.api.dev.resetData();
@@ -87,14 +91,14 @@ export const DeveloperSettings: FC = () => {
       const path = await window.api.dev.exportData();
       if (path) {
         showSuccess("dev_export", {
-          message: "Данные сохранены",
+          message: t("devSaved"),
           description: path,
           duration: 5,
         });
       }
     } catch (e) {
       showError("dev_export", {
-        message: "Не удалось сохранить данные",
+        message: t("devSaveError"),
         description: getIpcErrorMessage(e),
       });
     }
@@ -110,13 +114,15 @@ export const DeveloperSettings: FC = () => {
       const from = [
         preview.appVersion && `Hangar ${preview.appVersion}`,
         preview.exportedAt &&
-          new Date(preview.exportedAt).toLocaleString("ru-RU"),
+          new Date(preview.exportedAt).toLocaleString(
+            language === "ru" ? "ru-RU" : "en-US",
+          ),
       ]
         .filter(Boolean)
         .join(", ");
 
       modal.confirm({
-        title: "Заменить данные?",
+        title: t("devReplaceTitle"),
         icon: (
           <Upload size={22} color="var(--accent)" style={{ marginRight: 10 }} />
         ),
@@ -127,25 +133,24 @@ export const DeveloperSettings: FC = () => {
               {from && <span className="dev-import__meta"> · {from}</span>}
             </div>
             <div>
-              Проектов: {preview.projects}, папок: {preview.folders}, алиасов:{" "}
-              {preview.aliases}
+              {t("devCountsProjects")}: {preview.projects},{" "}
+              {t("devCountsFolders")}: {preview.folders},{" "}
+              {t("devCountsAliases")}: {preview.aliases}
             </div>
             <div className="dev-import__meta">
-              Текущие проекты, папки и настройки заменятся, их копия останется в
-              папке с данными. Если на этом компьютере проекты лежат в других
-              папках, поправьте пути алиасов в настройках. {relaunchText}.
+              {t("devImportWarning")} {relaunchText}.
             </div>
           </div>
         ),
-        okText: "Заменить",
-        cancelText: "Отмена",
+        okText: t("devReplace"),
+        cancelText: t("cancel"),
         onOk: async () => {
           try {
             useUiStore.persist.clearStorage();
             await window.api.dev.applyImport();
           } catch (e) {
             showError("dev_import", {
-              message: "Не удалось загрузить данные",
+              message: t("devLoadError"),
               description: getIpcErrorMessage(e),
             });
           }
@@ -153,7 +158,7 @@ export const DeveloperSettings: FC = () => {
       });
     } catch (e) {
       showError("dev_import", {
-        message: "Файл не подходит",
+        message: t("devInvalidFile"),
         description: getIpcErrorMessage(e),
         duration: 8,
       });
@@ -168,10 +173,8 @@ export const DeveloperSettings: FC = () => {
           <div className="settings-card__head">
             <SquareTerminal size={18} strokeWidth={1.8} />
             <div>
-              <div className="settings-card__title">Режим разработчика</div>
-              <div className="settings-card__text">
-                Служебные инструменты для отладки и переноса данных
-              </div>
+              <div className="settings-card__title">{t("devMode")}</div>
+              <div className="settings-card__text">{t("devModeHint")}</div>
             </div>
           </div>
           <Switch
@@ -190,20 +193,20 @@ export const DeveloperSettings: FC = () => {
           <div className="dev-tools">
             <Tool
               icon={<Download size={16} />}
-              title="Выгрузить данные"
-              text="Проекты, папки и настройки в файл JSON"
+              title={t("devExport")}
+              text={t("devExportHint")}
               onClick={() => void exportData()}
             />
             <Tool
               icon={<Upload size={16} />}
-              title="Загрузить данные"
-              text="Из файла выгрузки, например с другого компьютера"
+              title={t("devImport")}
+              text={t("devImportHint")}
               onClick={() => void importData()}
             />
             <Tool
               icon={<Sparkles size={16} />}
-              title="Показать приветствие"
-              text="Экран первого запуска"
+              title={t("devWelcome")}
+              text={t("devWelcomeHint")}
               onClick={() => {
                 setOnboardingPreview(true);
                 navigate("/");
@@ -211,48 +214,44 @@ export const DeveloperSettings: FC = () => {
             />
             <Tool
               icon={<Image size={16} />}
-              title="Показать загрузку"
-              text="Просмотр экрана запуска"
+              title={t("devSplash")}
+              text={t("devSplashHint")}
               onClick={previewSplash}
             />
             <Tool
               icon={<Download size={16} />}
-              title={previewUpdate ? "Скрыть тестовое обновление" : "Показать обновление"}
-              text="Имитация доступной версии без загрузки и установки"
+              title={previewUpdate ? t("devHideUpdate") : t("devShowUpdate")}
+              text={t("devUpdateHint")}
               onClick={() => setPreviewUpdate(!previewUpdate)}
             />
             <Tool
               icon={<RotateCw size={16} />}
-              title="Перезагрузить интерфейс"
-              text="Заново покажет заставку загрузки"
+              title={t("devReloadUi")}
+              text={t("devReloadHint")}
               onClick={() => window.location.reload()}
             />
             <Tool
               icon={<Bug size={16} />}
-              title="Инструменты разработчика"
-              text="DevTools в отдельном окне"
+              title={t("devTools")}
+              text={t("devToolsHint")}
               onClick={() => void window.api.dev.openDevTools()}
             />
             <Tool
               icon={<FolderOpen size={16} />}
-              title="Папка с данными"
-              text="Файл данных, копии и workspace для VS Code"
+              title={t("devDataFolder")}
+              text={t("devDataFolderHint")}
               onClick={() => void window.api.dev.openDataFolder()}
             />
             <Tool
               icon={<Power size={16} />}
-              title="Перезапустить приложение"
-              text={
-                packaged
-                  ? "Закрыть и снова открыть Hangar"
-                  : "В npm run dev только перезагрузит окна"
-              }
+              title={t("devRestartApp")}
+              text={packaged ? t("devRestartHint") : t("devRestartDevHint")}
               onClick={() => void window.api.dev.relaunch()}
             />
             <Tool
               icon={<Trash2 size={16} />}
-              title="Стереть все данные"
-              text="Проекты, папки и настройки будут удалены"
+              title={t("devEraseAll")}
+              text={t("devEraseHint")}
               danger
               onClick={confirmReset}
             />

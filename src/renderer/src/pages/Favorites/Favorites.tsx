@@ -11,9 +11,15 @@ import { useAppStore } from "@renderer/store/app.store";
 import { usePageFilters } from "@renderer/store/ui.store";
 import { usePathAliases } from "@renderer/shared/hooks/usePathAliases";
 import { applyProjectFilters } from "@renderer/shared/utils/projectFilters";
-import { pluralize } from "@renderer/shared/utils/pluralize";
+import { formatCount } from "@renderer/shared/i18n/counts";
+import {
+  useLanguage,
+  useTranslation,
+} from "@renderer/shared/hooks/useTranslation";
 
 export const Favorites: FC = () => {
+  const t = useTranslation();
+  const language = useLanguage();
   const navigate = useNavigate();
   const projects = useAppStore((s) => s.projects);
 
@@ -36,23 +42,24 @@ export const Favorites: FC = () => {
   } => {
     if (favorites.length > 0) {
       return {
-        description: `Ничего не найдено по запросу «${filters.search.trim()}»`,
+        description: `${t("noResultsFor")} «${filters.search.trim()}»`,
       };
     }
 
     return {
       description: (
         <div>
-          <div>В избранном пока пусто</div>
+          <div>{t("noFavorites")}</div>
           <Typography.Text type="secondary" style={{ fontSize: 14 }}>
-            Нажмите <Star size={13} style={{ verticalAlign: -2 }} /> рядом с
-            названием проекта, чтобы закрепить его здесь
+            {t("favoritesHintBefore")}{" "}
+            <Star size={13} style={{ verticalAlign: -2 }} />{" "}
+            {t("favoritesHintAfter")}
           </Typography.Text>
         </div>
       ),
       extra: (
         <Button icon={<LayoutGrid size={15} />} onClick={() => navigate("/")}>
-          Перейти к проектам
+          {t("goToProjects")}
         </Button>
       ),
     };
@@ -63,8 +70,8 @@ export const Favorites: FC = () => {
   return (
     <div>
       <PageHeader
-        title="Избранное"
-        description={`${favorites.length} ${pluralize(favorites.length, ["проект", "проекта", "проектов"])} под рукой`}
+        title={t("favorites")}
+        description={`${formatCount("project", favorites.length, language)} ${t("favoritesCount")}`}
         extra={
           <>
             <RefreshStatusButton />
@@ -73,7 +80,7 @@ export const Favorites: FC = () => {
               icon={<Plus size={16} strokeWidth={2.2} />}
               onClick={() => setAddModalOpen(true)}
             >
-              Новый проект
+              {t("newProject")}
             </Button>
           </>
         }

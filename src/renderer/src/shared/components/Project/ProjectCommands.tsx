@@ -1,3 +1,4 @@
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 import { FC, useEffect, useState } from "react";
 import {
   Alert,
@@ -30,11 +31,12 @@ export const ProjectCommands: FC<{ project: Project; missing: boolean }> = ({
   project,
   missing,
 }) => {
+  const t = useTranslation();
   const [open, setOpen] = useState(false);
   return (
     <>
       <CardAction
-        title={missing ? "Папка проекта не найдена" : "Команды проекта"}
+        title={missing ? t("cmdMissing") : t("cmdTitle")}
         icon={<Terminal size={15} />}
         disabled={missing}
         onClick={() => setOpen(true)}
@@ -53,6 +55,7 @@ const ProjectCommandsDialog: FC<{ project: Project; onClose: () => void }> = ({
   project,
   onClose,
 }) => {
+  const t = useTranslation();
   const defaultConsole = useAppStore((s) => s.settings.common.defaultConsole);
   const platform = useAppStore((s) => s.window.platform);
   const options: { value: ProjectCommandShell; label: string }[] =
@@ -85,9 +88,7 @@ const ProjectCommandsDialog: FC<{ project: Project; onClose: () => void }> = ({
     void Promise.resolve()
       .then(() => {
         if (typeof window.api?.projects?.getNpmScripts !== "function") {
-          throw new Error(
-            "Обновление приложения ещё не загружено. Перезапустите Hangar и попробуйте снова.",
-          );
+          throw new Error(t("cmdStale"));
         }
         return projectsApi.getNpmScripts(project.id);
       })
@@ -103,7 +104,7 @@ const ProjectCommandsDialog: FC<{ project: Project; onClose: () => void }> = ({
     return () => {
       active = false;
     };
-  }, [project.id]);
+  }, [project.id, t]);
 
   const run = async (ref: ProjectCommandRef): Promise<void> => {
     setRunning(`${ref.type}:${ref.id}`);
@@ -162,7 +163,7 @@ const ProjectCommandsDialog: FC<{ project: Project; onClose: () => void }> = ({
   return (
     <>
       <Modal
-        title={`Команды · ${project.name}`}
+        title={`${t("cmdCommands")} · ${project.name}`}
         open
         onCancel={onClose}
         footer={null}
@@ -170,11 +171,10 @@ const ProjectCommandsDialog: FC<{ project: Project; onClose: () => void }> = ({
         destroyOnHidden
       >
         <Typography.Paragraph type="secondary">
-          Команды запускаются в папке проекта. Выбор действует только для этого
-          запуска и не меняет настройки.
+          {t("cmdDescription")}
         </Typography.Paragraph>
         <div className="project-commands__terminal">
-          <label htmlFor="project-command-shell">Оболочка</label>
+          <label htmlFor="project-command-shell">{t("cmdShell")}</label>
           <Select
             id="project-command-shell"
             value={shell}
@@ -195,11 +195,11 @@ const ProjectCommandsDialog: FC<{ project: Project; onClose: () => void }> = ({
         <Spin spinning={loading}>
           <div className="project-commands">
             <div className="project-commands__header">
-              <strong>Скрипты package.json</strong>
+              <strong>{t("cmdPackage")}</strong>
             </div>
             {!loading && scripts.length === 0 && (
               <Typography.Text type="secondary">
-                Скрипты не найдены в корне проекта
+                {t("cmdNoScripts")}
               </Typography.Text>
             )}
             {scripts.map((script) => (
@@ -209,7 +209,7 @@ const ProjectCommandsDialog: FC<{ project: Project; onClose: () => void }> = ({
                   <code>{script.command}</code>
                 </div>
                 <Button
-                  aria-label={`Запустить ${script.name}`}
+                  aria-label={`${t("run")} ${script.name}`}
                   icon={<Play size={14} />}
                   loading={running === `npm:${script.name}`}
                   disabled={running !== null}
@@ -218,7 +218,7 @@ const ProjectCommandsDialog: FC<{ project: Project; onClose: () => void }> = ({
               </div>
             ))}
             <div className="project-commands__header">
-              <strong>Свои команды</strong>
+              <strong>{t("cmdCustom")}</strong>
               <Button
                 size="small"
                 icon={<Plus size={14} />}
@@ -227,13 +227,13 @@ const ProjectCommandsDialog: FC<{ project: Project; onClose: () => void }> = ({
                   setEditor("new");
                 }}
               >
-                Добавить
+                {t("add")}
               </Button>
             </div>
             {!project.commands?.length && (
               <Empty
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description="Своих команд пока нет"
+                description={t("cmdNoCustom")}
               />
             )}
             {project.commands?.map((item) => (
@@ -244,14 +244,14 @@ const ProjectCommandsDialog: FC<{ project: Project; onClose: () => void }> = ({
                 </div>
                 <Space size={4}>
                   <Button
-                    aria-label={`Запустить ${item.name}`}
+                    aria-label={`${t("run")} ${item.name}`}
                     icon={<Play size={14} />}
                     loading={running === `custom:${item.id}`}
                     disabled={running !== null}
                     onClick={() => void run({ type: "custom", id: item.id })}
                   />
                   <Button
-                    aria-label={`Изменить ${item.name}`}
+                    aria-label={`${t("edit")} ${item.name}`}
                     icon={<Pencil size={14} />}
                     onClick={() => {
                       form.setFieldsValue(item);
@@ -259,15 +259,15 @@ const ProjectCommandsDialog: FC<{ project: Project; onClose: () => void }> = ({
                     }}
                   />
                   <Button
-                    aria-label={`Удалить ${item.name}`}
+                    aria-label={`${t("delete")} ${item.name}`}
                     icon={<Trash2 size={14} />}
                     onClick={() =>
                       Modal.confirm({
-                        title: `Удалить «${item.name}»?`,
-                        content: "Команда будет удалена из Hangar.",
-                        okText: "Удалить",
+                        title: `${t("delete")} «${item.name}»?`,
+                        content: t("cmdDeleteHint"),
+                        okText: t("delete"),
                         okButtonProps: { danger: true },
-                        cancelText: "Отмена",
+                        cancelText: t("cancel"),
                         onOk: () => remove(item),
                       })
                     }
@@ -279,31 +279,31 @@ const ProjectCommandsDialog: FC<{ project: Project; onClose: () => void }> = ({
         </Spin>
       </Modal>
       <Modal
-        title={editor === "new" ? "Новая команда" : "Редактировать команду"}
+        title={editor === "new" ? t("cmdNew") : t("cmdEdit")}
         open={editor !== null}
         onCancel={() => setEditor(null)}
         onOk={() => void save()}
-        okText="Сохранить"
-        cancelText="Отмена"
+        okText={t("save")}
+        cancelText={t("cancel")}
         confirmLoading={saving}
         destroyOnHidden
       >
         <Form form={form} layout="vertical" onFinish={() => void save()}>
           <Form.Item
             name="name"
-            label="Название"
+            label={t("name")}
             rules={[
-              { required: true, whitespace: true, message: "Введите название" },
+              { required: true, whitespace: true, message: t("nameRequired") },
             ]}
           >
-            <Input autoFocus placeholder="Запустить приложение" />
+            <Input autoFocus placeholder={t("cmdNameHint")} />
           </Form.Item>
           <Form.Item
             name="command"
-            label="Команда"
-            extra="Команда выполняется выбранной оболочкой в папке проекта."
+            label={t("cmdCommand")}
+            extra={t("cmdHint")}
             rules={[
-              { required: true, whitespace: true, message: "Введите команду" },
+              { required: true, whitespace: true, message: t("cmdRequired") },
             ]}
           >
             <Input.TextArea

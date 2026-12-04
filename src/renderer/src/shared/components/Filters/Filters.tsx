@@ -17,6 +17,7 @@ import type {
   ProjectSort,
 } from "@renderer/shared/utils/projectFilters";
 import { useUiStore, type ProjectsLayout } from "@renderer/store/ui.store";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 
 import "./Filters.scss";
 
@@ -28,12 +29,14 @@ type FiltersProps = {
   scopeTag?: SearchScopeTag;
 };
 
-const sortOptions: { value: ProjectSort; label: ReactNode }[] = [
+const getSortOptions = (
+  t: ReturnType<typeof useTranslation>,
+): { value: ProjectSort; label: ReactNode }[] => [
   {
     value: "opened",
     label: (
       <span className="filters__option">
-        <SquareArrowOutUpRight size={14} /> Недавно открытые
+        <SquareArrowOutUpRight size={14} /> {t("filterOpened")}
       </span>
     ),
   },
@@ -41,7 +44,7 @@ const sortOptions: { value: ProjectSort; label: ReactNode }[] = [
     value: "modified",
     label: (
       <span className="filters__option">
-        <Clock size={14} /> Недавно изменённые
+        <Clock size={14} /> {t("filterModified")}
       </span>
     ),
   },
@@ -49,7 +52,7 @@ const sortOptions: { value: ProjectSort; label: ReactNode }[] = [
     value: "name",
     label: (
       <span className="filters__option">
-        <ArrowDownAZ size={14} /> По названию
+        <ArrowDownAZ size={14} /> {t("filterName")}
       </span>
     ),
   },
@@ -58,10 +61,11 @@ const sortOptions: { value: ProjectSort; label: ReactNode }[] = [
 export const Filters: FC<FiltersProps> = ({
   value,
   onChange,
-  placeholder = "Поиск по названию, описанию, пути или репозиторию...",
+  placeholder,
   extra,
   scopeTag,
 }) => {
+  const t = useTranslation();
   const layout = useUiStore((s) => s.layout);
   const setLayout = useUiStore((s) => s.setLayout);
 
@@ -70,7 +74,7 @@ export const Filters: FC<FiltersProps> = ({
       <div className="filters__search">
         <Search
           value={value.search}
-          placeholder={placeholder}
+          placeholder={placeholder ?? t("filterSearch")}
           scopeTag={scopeTag}
           onChange={(search) => onChange({ ...value, search })}
         />
@@ -84,7 +88,7 @@ export const Filters: FC<FiltersProps> = ({
           {
             value: "grid",
             label: (
-              <Tooltip title="Карточки">
+              <Tooltip title={t("filterCards")}>
                 <span className="filters__icon">
                   <LayoutGrid size={16} />
                 </span>
@@ -94,7 +98,7 @@ export const Filters: FC<FiltersProps> = ({
           {
             value: "list",
             label: (
-              <Tooltip title="Список">
+              <Tooltip title={t("filterList")}>
                 <span className="filters__icon">
                   <List size={16} />
                 </span>
@@ -106,10 +110,10 @@ export const Filters: FC<FiltersProps> = ({
       <Select
         size="large"
         value={value.sort}
-        options={sortOptions}
+        options={getSortOptions(t)}
         onChange={(sort) => onChange({ ...value, sort })}
         style={{ width: 220 }}
-        aria-label="Сортировка"
+        aria-label={t("filterSort")}
       />
     </div>
   );

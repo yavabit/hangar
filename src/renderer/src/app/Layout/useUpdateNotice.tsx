@@ -3,12 +3,14 @@ import { Button } from "antd";
 import { useLocation } from "react-router-dom";
 import { useAppStore } from "@renderer/store/app.store";
 import { useAppNotification } from "@renderer/shared/hooks/useAppNotification";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 
 /**
  * Сообщает о новой версии, которая ждёт действия: скачанной — перезапуска, найденной без автоскачивания — загрузки.
  * На странице настроек не показывается: там статус и так виден. Когда окно не в фокусе, main показывает системное уведомление
  */
 export const useUpdateNotice = (): void => {
+  const t = useTranslation();
   const update = useAppStore((s) => s.update);
   const autoDownload = useAppStore((s) => s.settings.updates.autoDownload);
   const { pathname } = useLocation();
@@ -40,7 +42,7 @@ export const useUpdateNotice = (): void => {
           size="small"
           onClick={() => void window.api.updates.install()}
         >
-          Перезапустить
+          {t("noticeRestart")}
         </Button>
       ) : update.canInstall ? (
         <Button
@@ -48,7 +50,7 @@ export const useUpdateNotice = (): void => {
           size="small"
           onClick={() => void window.api.updates.download()}
         >
-          Скачать
+          {t("upDownload")}
         </Button>
       ) : (
         <Button
@@ -57,21 +59,19 @@ export const useUpdateNotice = (): void => {
           href={update.releaseUrl}
           target="_blank"
         >
-          Страница загрузки
+          {t("upDownloadPage")}
         </Button>
       );
 
     showInfo("update", {
       message:
         update.state === "ready"
-          ? `Hangar ${update.version} готов к установке`
-          : `Вышла версия Hangar ${update.version}`,
+          ? `Hangar ${update.version} ${t("noticeReady")}`
+          : `${t("noticeReleased")} Hangar ${update.version}`,
       description:
-        update.state === "ready"
-          ? "Перезапустите приложение сейчас или обновление установится при выходе"
-          : "Подробности и настройки обновлений — в настройках",
+        update.state === "ready" ? t("noticeReadyHint") : t("noticeDetails"),
       actions: action,
       duration: 0,
     });
-  }, [update, autoDownload, pathname, showInfo]);
+  }, [update, autoDownload, pathname, showInfo, t]);
 };

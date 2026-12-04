@@ -1,3 +1,7 @@
+import {
+  useLanguage,
+  useTranslation,
+} from "@renderer/shared/hooks/useTranslation";
 import { FC, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Button, Input, Modal, Select, Spin, Typography } from "antd";
 import type {
@@ -19,6 +23,8 @@ export const ScriptCatalog: FC<Props> = ({
   onClose,
   onSelect,
 }) => {
+  const t = useTranslation();
+  const language = useLanguage();
   const [entries, setEntries] = useState<CatalogEntry[]>([]);
   const [selected, setSelected] = useState<CatalogEntry | null>(null);
   const [content, setContent] = useState<string | null>(null);
@@ -88,16 +94,21 @@ export const ScriptCatalog: FC<Props> = ({
           (system === "all" ||
             item.platforms.includes(system as "win32" | "linux" | "darwin")) &&
           (category === "all" || item.category === category) &&
-          `${item.name} ${item.description}`
+          `${item.name} ${item.description} ${item.localizations?.[language]?.name ?? ""} ${item.localizations?.[language]?.description ?? ""}`
             .toLocaleLowerCase()
             .includes(query.trim().toLocaleLowerCase()),
       ),
-    [entries, system, category, query],
+    [entries, system, category, query, language],
   );
+
+  const localized = (item: CatalogEntry): CatalogEntry => ({
+    ...item,
+    ...item.localizations?.[language],
+  });
 
   return (
     <Modal
-      title="Каталог скриптов"
+      title={t("catTitle")}
       open={open}
       onCancel={() => {
         back();
@@ -106,21 +117,21 @@ export const ScriptCatalog: FC<Props> = ({
       footer={
         selected ? (
           <>
-            <Button onClick={back}>Назад</Button>
+            <Button onClick={back}>{t("back")}</Button>
             <Button
               type="primary"
               disabled={content === null || contentLoading}
               onClick={() => {
                 if (content === null) return;
-                onSelect({ ...selected, content });
+                onSelect({ ...localized(selected), content });
                 back();
               }}
             >
-              Добавить в мои скрипты
+              {t("catAdd")}
             </Button>
           </>
         ) : (
-          <Button onClick={onClose}>Закрыть</Button>
+          <Button onClick={onClose}>{t("close")}</Button>
         )
       }
       width={800}
@@ -132,7 +143,7 @@ export const ScriptCatalog: FC<Props> = ({
         <Alert
           type="error"
           showIcon
-          title="Не удалось загрузить каталог с GitHub"
+          title={t("catLoadError")}
           description={
             <>
               {error}{" "}
@@ -144,24 +155,26 @@ export const ScriptCatalog: FC<Props> = ({
                   setAttempt((value) => value + 1);
                 }}
               >
-                Повторить
+                {t("retry")}
               </Button>
             </>
           }
         />
       ) : selected ? (
         <>
-          <Typography.Title level={4}>{selected.name}</Typography.Title>
+          <Typography.Title level={4}>
+            {localized(selected).name}
+          </Typography.Title>
           <Typography.Paragraph
             style={{ overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}
           >
-            {selected.description}
+            {localized(selected).description}
           </Typography.Paragraph>
           <Alert
             type="info"
             showIcon
-            title="Проверьте код перед добавлением"
-            description="Hangar создаст локальную копию. Скрипт не будет запущен автоматически."
+            title={t("catReview")}
+            description={t("catReviewHint")}
           />
           {contentLoading ? (
             <Spin />
@@ -169,12 +182,12 @@ export const ScriptCatalog: FC<Props> = ({
             <Alert
               type="error"
               showIcon
-              title="Не удалось загрузить скрипт"
+              title={t("catScriptError")}
               description={
                 <>
                   {contentError}{" "}
                   <Button type="link" onClick={() => openEntry(selected)}>
-                    Повторить
+                    {t("retry")}
                   </Button>
                 </>
               }
@@ -189,30 +202,35 @@ export const ScriptCatalog: FC<Props> = ({
         <>
           <div className="script-catalog__filters">
             <Input
-              placeholder="Поиск в каталоге"
-              aria-label="Поиск в каталоге"
+              placeholder={t("catSearch")}
+              aria-label={t("catSearch")}
               allowClear
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
             <Select
-              aria-label="Операционная система"
+              aria-label={t("os")}
               value={system}
               onChange={setSystem}
               options={[
-                { value: "all", label: "Все системы" },
+                { value: "all", label: t("allSystems") },
                 { value: "win32", label: "Windows" },
                 { value: "linux", label: "Linux" },
                 { value: "darwin", label: "macOS" },
               ]}
             />
             <Select
-              aria-label="Категория"
+              aria-label={t("category")}
               value={category}
               onChange={setCategory}
               options={[
-                { value: "all", label: "Все категории" },
-                ...categories.map((item) => ({ value: item, label: item })),
+                { value: "all", label: t("allCategories") },
+                ...categories.map((item) => ({
+                  value: item,
+                  label:
+                    entries.find((entry) => entry.category === item)
+                      ?.localizations?.[language]?.category ?? item,
+                })),
               ]}
             />
           </div>
@@ -224,10 +242,10 @@ export const ScriptCatalog: FC<Props> = ({
                 key={item.id}
                 onClick={() => openEntry(item)}
               >
-                <strong>{item.name}</strong>
-                <span>{item.description}</span>
+                <strong>{localized(item).name}</strong>
+                <span>{localized(item).description}</span>
                 <small>
-                  {item.category} · {item.type.toUpperCase()} ·{" "}
+                  {localized(item).category} · {item.type.toUpperCase()} ·{" "}
                   {item.platforms
                     .map(
                       (p) =>
@@ -242,7 +260,7 @@ export const ScriptCatalog: FC<Props> = ({
           </div>
           {filtered.length === 0 && (
             <Typography.Paragraph type="secondary">
-              Ничего не найдено.
+              {t("nothingFoundPeriod")}
             </Typography.Paragraph>
           )}
         </>

@@ -3,9 +3,11 @@ import { Button } from "antd";
 import { Tooltip } from "@renderer/shared/components/UI/Tooltip/Tooltip";
 import { RefreshCw } from "lucide-react";
 import { projectsApi } from "@renderer/shared/api/projects.api";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 
 /** Принудительная проверка папок, git и дат изменения всех проектов */
 export const RefreshStatusButton: FC = () => {
+  const t = useTranslation();
   const [loading, setLoading] = useState(false);
 
   const handleClick = async (): Promise<void> => {
@@ -18,12 +20,12 @@ export const RefreshStatusButton: FC = () => {
   };
 
   return (
-    <Tooltip title="Обновить статусы git, наличие папок и даты изменений. Автоматическое обновление настраивается в настройках">
+    <Tooltip title={t("refreshStatusesHelp")}>
       <Button
         icon={<RefreshCw size={15} className={loading ? "spin" : undefined} />}
         onClick={handleClick}
         disabled={loading}
-        aria-label="Обновить статусы"
+        aria-label={t("refreshStatuses")}
       />
     </Tooltip>
   );

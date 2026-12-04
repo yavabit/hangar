@@ -14,6 +14,7 @@ import {
 import type { DataImportPreview, DevInfo } from "../../shared/api/api.types";
 import { validateSender } from "./validateSender";
 import { trustedIpcMain as ipcMain } from "./trustedIpc";
+import { nativeText } from "../i18n/native";
 
 const ENGINE_KEYS = [
   "electron",
@@ -178,7 +179,7 @@ export function registerDevIpc(): void {
   ipcMain.handle("dev:exportData", async (): Promise<string | null> => {
     const date = new Date().toISOString().slice(0, 10);
     const result = await dialog.showSaveDialog({
-      title: "Сохранить данные Hangar",
+      title: nativeText("saveData"),
       defaultPath: join(app.getPath("documents"), `hangar-data-${date}.json`),
       filters: [{ name: "JSON", extensions: ["json"] }],
     });
@@ -201,7 +202,7 @@ export function registerDevIpc(): void {
     async (): Promise<DataImportPreview | null> => {
       pendingImport = null;
       const result = await dialog.showOpenDialog({
-        title: "Загрузить данные Hangar",
+        title: nativeText("loadData"),
         defaultPath: app.getPath("documents"),
         filters: [{ name: "JSON", extensions: ["json"] }],
         properties: ["openFile"],

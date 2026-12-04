@@ -4,6 +4,7 @@ import { ChevronDown, Folder as FolderIcon, FolderOpen } from "lucide-react";
 import type { Folder } from "@schemas/store.schema";
 import { useFolderTree } from "@renderer/shared/hooks/useFolderTree";
 import { folderColorStyle } from "@renderer/shared/utils/folderColor";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 
 import "./FolderSelect.scss";
 
@@ -28,9 +29,10 @@ type FolderSelectProps = {
 export const FolderSelect: FC<FolderSelectProps> = ({
   value,
   onChange,
-  placeholder = "Без папки",
+  placeholder,
   disabledReason,
 }) => {
+  const t = useTranslation();
   const tree = useFolderTree();
 
   const treeData = useMemo(() => {
@@ -78,7 +80,7 @@ export const FolderSelect: FC<FolderSelectProps> = ({
       showSearch
       allowClear
       treeDefaultExpandAll
-      placeholder={placeholder}
+      placeholder={placeholder ?? t("unfiled")}
       prefix={
         <FolderOpen
           size={15}
@@ -87,9 +89,7 @@ export const FolderSelect: FC<FolderSelectProps> = ({
         />
       }
       switcherIcon={<ChevronDown size={14} strokeWidth={2} />}
-      notFoundContent={
-        tree.folders.length ? "Ничего не найдено" : "Папок пока нет"
-      }
+      notFoundContent={tree.folders.length ? t("nothingFound") : t("noFolders")}
       classNames={{ popup: { root: "folder-select-popup" } }}
     />
   );

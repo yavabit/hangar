@@ -17,6 +17,10 @@ import { useFolders } from "@renderer/shared/hooks/useFolders";
 import { ThemeSwitcher } from "@renderer/shared/components/ThemeSwitcher/ThemeSwitcher";
 import { AddOrEditFolderModal } from "@renderer/pages/Projects/components/Modals/AddFolderModal";
 import { formatRelativeTime } from "@renderer/shared/utils/relativeTime";
+import {
+  useLanguage,
+  useTranslation,
+} from "@renderer/shared/hooks/useTranslation";
 import { SidebarFolders } from "./SidebarFolders";
 
 const NOW_TICK_MS = 30_000;
@@ -46,9 +50,7 @@ const NavItem: FC<NavItemProps> = ({
       }
       end
     >
-      <span className="sidebar__item-icon">
-        {icon}
-      </span>
+      <span className="sidebar__item-icon">{icon}</span>
       {!collapsed && (
         <>
           <span className="sidebar__item-label">{label}</span>
@@ -63,7 +65,9 @@ const NavItem: FC<NavItemProps> = ({
 
 /** Время последней полной проверки статусов, обновляется раз в полминуты */
 const StatusLine: FC = () => {
+  const t = useTranslation();
   const checkedAt = useAppStore((s) => s.checkedAt);
+  const language = useLanguage();
   const [, rerender] = useReducer((tick: number) => tick + 1, 0);
 
   useEffect(() => {
@@ -77,13 +81,14 @@ const StatusLine: FC = () => {
         className={`sidebar__status-dot ${checkedAt ? "" : "sidebar__status-dot--pending"}`}
       />
       {checkedAt
-        ? `Статусы обновлены ${formatRelativeTime(checkedAt)}`
-        : "Проверяем проекты…"}
+        ? `${t("statusesUpdated")} ${formatRelativeTime(checkedAt, language)}`
+        : t("checkingProjects")}
     </div>
   );
 };
 
 export const Sidebar: FC = () => {
+  const t = useTranslation();
   const { pathname } = useLocation();
   const projects = useAppStore((s) => s.projects);
   const collapsed = useUiStore((s) => s.sidebarCollapsed);
@@ -92,33 +97,54 @@ export const Sidebar: FC = () => {
   const [folderModalOpen, setFolderModalOpen] = useState(false);
 
   const hasUpdate = useAppStore(
-    (s) => s.previewUpdate || s.update.state === "available" || s.update.state === "ready",
+    (s) =>
+      s.previewUpdate ||
+      s.update.state === "available" ||
+      s.update.state === "ready",
   );
 
   const favoritesCount = projects.filter((p) => p.isFavorite).length;
 
   return (
     <aside className={`sidebar glass ${collapsed ? "sidebar--collapsed" : ""}`}>
-      <nav className="sidebar__nav" aria-label="Разделы">
+      <nav className="sidebar__nav" aria-label={t("sections")}>
         <NavItem
           to="/"
-          icon={<LayoutGrid className="sidebar__icon-projects" size={16} strokeWidth={1.9} />}
-          label="Проекты"
+          icon={
+            <LayoutGrid
+              className="sidebar__icon-projects"
+              size={16}
+              strokeWidth={1.9}
+            />
+          }
+          label={t("projects")}
           count={projects.length}
           active={pathname === "/"}
           collapsed={collapsed}
         />
         <NavItem
           to="/fav"
-          icon={<Star className="sidebar__icon-favorites" size={16} strokeWidth={1.9} />}
-          label="Избранное"
+          icon={
+            <Star
+              className="sidebar__icon-favorites"
+              size={16}
+              strokeWidth={1.9}
+            />
+          }
+          label={t("favorites")}
           count={favoritesCount}
           collapsed={collapsed}
         />
         <NavItem
           to="/scripts"
-          icon={<SquareTerminal className="sidebar__icon-scripts" size={16} strokeWidth={1.9} />}
-          label="Скрипты"
+          icon={
+            <SquareTerminal
+              className="sidebar__icon-scripts"
+              size={16}
+              strokeWidth={1.9}
+            />
+          }
+          label={t("scripts")}
           collapsed={collapsed}
         />
       </nav>
@@ -127,11 +153,11 @@ export const Sidebar: FC = () => {
         <SidebarFolders
           collapsed={collapsed}
           createButton={
-            <Tooltip title="Новая папка">
+            <Tooltip title={t("newFolder")}>
               <button
                 type="button"
                 className="sidebar__icon-button"
-                aria-label="Новая папка"
+                aria-label={t("newFolder")}
                 onClick={() => setFolderModalOpen(true)}
               >
                 <FolderPlus size={14} strokeWidth={1.9} />
@@ -143,21 +169,32 @@ export const Sidebar: FC = () => {
 
       <div className="sidebar__footer">
         {hasUpdate && (
-          <Tooltip title={collapsed ? "Доступно обновление" : undefined} placement="right">
-            <NavLink to="/settings#updates" className="sidebar__item sidebar__update" aria-label="Обновить приложение">
+          <Tooltip
+            title={collapsed ? t("updateAvailable") : undefined}
+            placement="right"
+          >
+            <NavLink
+              to="/settings#updates"
+              className="sidebar__item sidebar__update"
+              aria-label={t("updateApplication")}
+            >
               <ArrowDownToLine size={16} />
-              {!collapsed && <span className="sidebar__item-label">Обновить приложение</span>}
+              {!collapsed && (
+                <span className="sidebar__item-label">
+                  {t("updateApplication")}
+                </span>
+              )}
             </NavLink>
           </Tooltip>
         )}
         <nav
           className="sidebar__nav sidebar__nav--bottom"
-          aria-label="Настройки"
+          aria-label={t("settings")}
         >
           <NavItem
             to="/settings"
             icon={<Settings size={16} strokeWidth={1.9} />}
-            label="Настройки"
+            label={t("settings")}
             collapsed={collapsed}
           />
         </nav>
@@ -166,20 +203,20 @@ export const Sidebar: FC = () => {
         </div>
         <StatusLine />
         <Tooltip
-          title={collapsed ? "Развернуть" : "Свернуть"}
+          title={collapsed ? t("expand") : t("collapse")}
           placement="right"
         >
           <button
             type="button"
             className="sidebar__icon-button sidebar__collapse"
-            aria-label={collapsed ? "Развернуть меню" : "Свернуть меню"}
+            aria-label={collapsed ? t("expandSidebar") : t("collapseSidebar")}
             onClick={toggleSidebar}
           >
             {collapsed ? (
               <PanelLeftOpen size={16} strokeWidth={1.9} />
             ) : (
               <>
-                <span>Свернуть</span>
+                <span>{t("collapse")}</span>
                 <PanelLeftClose size={16} strokeWidth={1.9} />
               </>
             )}

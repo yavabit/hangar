@@ -15,6 +15,7 @@ import { ProjectDropZone } from "@renderer/shared/components/ProjectDropZone/Pro
 import { FOLDER_DRAG_TYPE } from "@renderer/shared/utils/dragAndDrop";
 import { startDragPreview } from "@renderer/shared/utils/dragPreview";
 import { folderColorStyle } from "@renderer/shared/utils/folderColor";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 
 const INDENT_PX = 14;
 
@@ -38,6 +39,7 @@ const FolderNode: FC<FolderNodeProps> = ({
   collapsed,
   activePath,
 }) => {
+  const t = useTranslation();
   const projects = useAppStore((s) => s.projects);
   const collapsedIds = useUiStore((s) => s.collapsedFolderIds);
   const toggleFolderCollapsed = useUiStore((s) => s.toggleFolderCollapsed);
@@ -91,7 +93,7 @@ const FolderNode: FC<FolderNodeProps> = ({
               <button
                 type="button"
                 className={`sidebar__chevron ${children.length ? "" : "sidebar__chevron--empty"} ${expanded ? "sidebar__chevron--open" : ""}`}
-                aria-label={expanded ? "Свернуть" : "Развернуть"}
+                aria-label={expanded ? t("collapse") : t("expand")}
                 tabIndex={children.length ? 0 : -1}
                 onClick={(e) => {
                   e.preventDefault();
@@ -145,6 +147,7 @@ export const SidebarFolders: FC<SidebarFoldersProps> = ({
   collapsed,
   createButton,
 }) => {
+  const t = useTranslation();
   const tree = useFolderTree();
   const { moveFolder } = useFolders();
   const roots = tree.childrenOf(undefined);
@@ -162,7 +165,7 @@ export const SidebarFolders: FC<SidebarFoldersProps> = ({
           }
         >
           <div className="sidebar__heading">
-            <span>Папки</span>
+            <span>{t("folders")}</span>
             {createButton}
           </div>
         </ProjectDropZone>
@@ -179,7 +182,7 @@ export const SidebarFolders: FC<SidebarFoldersProps> = ({
           />
         ))}
         {!roots.length && !collapsed && (
-          <div className="sidebar__hint">Папок пока нет</div>
+          <div className="sidebar__hint">{t("noFolders")}</div>
         )}
       </div>
     </>

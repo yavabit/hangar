@@ -1,8 +1,10 @@
 import { CSSProperties, FC, useMemo, useRef } from "react";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 
 type Props = { value: string; onChange: (value: string) => void; path: string };
 
 export const ScriptEditor: FC<Props> = ({ value, onChange, path }) => {
+  const t = useTranslation();
   const highlightRef = useRef<HTMLPreElement>(null);
   const linesRef = useRef<HTMLPreElement>(null);
   const lineCount = useMemo(() => value.split("\n").length, [value]);
@@ -74,7 +76,7 @@ export const ScriptEditor: FC<Props> = ({ value, onChange, path }) => {
         ))}
       </pre>
       <textarea
-        aria-label="Содержимое скрипта"
+        aria-label={t("scriptContentsLabel")}
         spellCheck={false}
         wrap="off"
         value={value}

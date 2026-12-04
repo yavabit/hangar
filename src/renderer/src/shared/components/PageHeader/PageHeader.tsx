@@ -1,6 +1,7 @@
 import { FC, ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 
 import "./PageHeader.scss";
 
@@ -23,10 +24,14 @@ export const PageHeader: FC<PageHeaderProps> = ({
   breadcrumbs,
   extra,
 }) => {
+  const t = useTranslation();
   return (
     <header className="page-header">
       {breadcrumbs && breadcrumbs.length > 0 && (
-        <nav className="page-header__breadcrumbs" aria-label="Навигация">
+        <nav
+          className="page-header__breadcrumbs"
+          aria-label={t("breadcrumbNav")}
+        >
           {breadcrumbs.map((crumb, index) => {
             const content = (
               <>

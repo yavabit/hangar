@@ -12,8 +12,12 @@ import {
 import { gitApi } from "@renderer/shared/api/git.api";
 import { useAppNotification } from "@renderer/shared/hooks/useAppNotification";
 import { getIpcErrorMessage } from "@renderer/shared/utils/ipcError";
-import { pluralize } from "@renderer/shared/utils/pluralize";
+import { formatCount } from "@renderer/shared/i18n/counts";
 import type { GitBranches } from "@common/api/api.types";
+import {
+  useLanguage,
+  useTranslation,
+} from "@renderer/shared/hooks/useTranslation";
 
 import "./BranchSwitcher.scss";
 
@@ -35,6 +39,8 @@ export const BranchSwitcher: FC<BranchSwitcherProps> = ({
   branch,
   changes,
 }) => {
+  const t = useTranslation();
+  const language = useLanguage();
   const [branches, setBranches] = useState<GitBranches | null>(null);
   const [loading, setLoading] = useState(false);
   const [switching, setSwitching] = useState(false);
@@ -47,7 +53,7 @@ export const BranchSwitcher: FC<BranchSwitcherProps> = ({
       setBranches(await gitApi.branches(projectId));
     } catch (e) {
       showError("git_branches", {
-        message: "Не удалось получить ветки",
+        message: t("palBranchesError"),
         description: getIpcErrorMessage(e),
       });
     } finally {
@@ -60,13 +66,13 @@ export const BranchSwitcher: FC<BranchSwitcherProps> = ({
     try {
       await gitApi.switchBranch(projectId, target);
       showSuccess("git_switch", {
-        message: "Ветка переключена",
+        message: t("palSwitched"),
         description: target,
         duration: 2,
       });
     } catch (e) {
       showError("git_switch", {
-        message: "Не удалось переключить ветку",
+        message: t("palSwitchError"),
         description: getIpcErrorMessage(e),
         duration: 8,
       });
@@ -85,10 +91,10 @@ export const BranchSwitcher: FC<BranchSwitcherProps> = ({
     }
 
     modal.confirm({
-      title: `Переключиться на ${target}?`,
-      content: `В проекте ${changes} ${pluralize(changes, ["незакоммиченное изменение", "незакоммиченных изменения", "незакоммиченных изменений"])}. Git перенесёт их на другую ветку, если они не конфликтуют, иначе переключение не выполнится.`,
-      okText: "Переключить",
-      cancelText: "Отмена",
+      title: `${t("gitSwitchTo")} ${target}?`,
+      content: `${t("gitChangesBefore")} ${formatCount("uncommittedChange", changes, language)}. ${t("gitChangesAfter")}`,
+      okText: t("gitSwitch"),
+      cancelText: t("cancel"),
       onOk: () => switchTo(target),
     });
   };
@@ -99,7 +105,7 @@ export const BranchSwitcher: FC<BranchSwitcherProps> = ({
       : [
           {
             type: "group",
-            label: "Локальные",
+            label: t("gitLocal"),
             children: branches.local.map((name) => ({
               key: `${LOCAL_PREFIX}${name}`,
               label: name,
@@ -116,7 +122,7 @@ export const BranchSwitcher: FC<BranchSwitcherProps> = ({
             ? [
                 {
                   type: "group" as const,
-                  label: "На сервере (по последнему fetch)",
+                  label: t("gitRemote"),
                   children: branches.remote.map((name) => ({
                     key: `${REMOTE_PREFIX}${name}`,
                     label: name,
@@ -141,7 +147,7 @@ export const BranchSwitcher: FC<BranchSwitcherProps> = ({
         disabled={switching}
       >
         <span className="branch-switcher" onClick={stop} onDoubleClick={stop}>
-          <Tooltip title="Текущая ветка. Нажмите, чтобы переключить">
+          <Tooltip title={t("gitCurrentHint")}>
             <span className="branch-switcher__body">
               {switching ? (
                 <LoaderCircle size={12} className="branch-switcher__spin" />

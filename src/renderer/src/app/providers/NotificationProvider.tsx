@@ -1,6 +1,7 @@
 import type { FC, ReactNode } from "react";
 import { notification } from "antd";
 import { CircleCheck, CircleX, Info, LoaderCircle } from "lucide-react";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 import {
   NotificationContext,
   type NotificationOptions,
@@ -9,6 +10,7 @@ import {
 export const NotificationProvider: FC<{ children: ReactNode }> = ({
   children,
 }) => {
+  const t = useTranslation();
   const [api, contextHolder] = notification.useNotification();
 
   /**
@@ -19,8 +21,8 @@ export const NotificationProvider: FC<{ children: ReactNode }> = ({
   const showLoading = (key: string, options: NotificationOptions): void => {
     api.open({
       key,
-      title: options.message ?? "Загрузка...",
-      description: options.description ?? "Пожалуйста, подождите",
+      title: options.message ?? t("notifyLoading"),
+      description: options.description ?? t("notifyWait"),
       duration: 0,
       icon: (
         <LoaderCircle
@@ -40,7 +42,7 @@ export const NotificationProvider: FC<{ children: ReactNode }> = ({
   const showSuccess = (key: string, options: NotificationOptions): void => {
     api.open({
       key,
-      title: options.message ?? "Готово!",
+      title: options.message ?? t("notifyDone"),
       description: options.description,
       duration: options.duration ?? 3,
       showProgress: true,
@@ -56,7 +58,7 @@ export const NotificationProvider: FC<{ children: ReactNode }> = ({
   const showError = (key: string, options: NotificationOptions): void => {
     api.open({
       key,
-      title: options.message ?? "Произошла ошибка!",
+      title: options.message ?? t("notifyError"),
       description: options.description,
       duration: options.duration ?? 3,
       showProgress: true,

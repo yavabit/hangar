@@ -6,6 +6,7 @@ import { CommandPalette } from "@renderer/shared/components/CommandPalette/Comma
 import logo from "@renderer/shared/assets/logo/logo.svg";
 import { Sidebar } from "./Sidebar";
 import { useUpdateNotice } from "./useUpdateNotice";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 
 import "./Layout.scss";
 
@@ -17,6 +18,7 @@ import "./Layout.scss";
  * при каждом запуске собирать тяжёлые шейдеры, и первый переход заметно подтормаживает
  */
 export const FullLayout: FC = () => {
+  const t = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const outlet = useOutlet();
@@ -61,7 +63,7 @@ export const FullLayout: FC = () => {
           onClick={() => setPaletteOpen(true)}
         >
           <Search size={14} strokeWidth={2} />
-          <span className="titlebar__search-text">Найти проект или папку</span>
+          <span className="titlebar__search-text">{t("findProject")}</span>
           <kbd>Ctrl K</kbd>
         </button>
         <div className="titlebar__end" />

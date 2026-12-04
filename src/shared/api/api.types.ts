@@ -34,6 +34,7 @@ export type WindowInfo = {
 };
 
 export type AppState = {
+  systemLocale: string;
   settings: AppSettings;
   projects: Project[];
   folders: Folder[];
@@ -271,6 +272,7 @@ export interface ElectronApi {
   settings: {
     get: () => Promise<AppSettings>;
     set: (settings: AppSettings) => Promise<SaveSettingsResult>;
+    onChanged: (callback: (settings: AppSettings) => void) => () => void;
   };
 
   projects: {
@@ -343,6 +345,7 @@ export interface ElectronApi {
     /** Показывает главное окно и открывает в нём страницу */
     openInMain: (route: string) => Promise<void>;
     onNavigate: (callback: (route: string) => void) => () => void;
+    onSystemLanguage: (callback: (language: string) => void) => () => void;
   };
   updates: {
     getStatus: () => Promise<UpdateStatus>;

@@ -18,6 +18,7 @@ import {
 import { scriptContentFingerprint } from "../services/scriptFingerprint";
 import { registerUndo, snapshot } from "../services/undo.service";
 import { CatalogEntrySchema } from "../../shared/schemas/scriptCatalog.schema";
+import { nativeText } from "../i18n/native";
 
 const runningScripts = new Map<string, number>();
 const publishRunning = (): void =>
@@ -184,7 +185,7 @@ export function registerScriptsIpc(): void {
         sha256: hash(data),
       });
       const choice = await dialog.showOpenDialog({
-        title: "Выберите папку для подготовки скрипта",
+        title: nativeText("proposalFolder"),
         properties: ["openDirectory", "createDirectory"],
       });
       if (choice.canceled || !choice.filePaths[0]) return null;
@@ -252,10 +253,15 @@ export function registerScriptsIpc(): void {
   ipcMain.handle("scripts:selectFile", async (event) => {
     validateSender(event);
     const result = await dialog.showOpenDialog({
-      title: "Выберите файл скрипта",
+      title: nativeText("selectScript"),
       defaultPath: app.getPath("documents"),
       properties: ["openFile"],
-      filters: [{ name: "Скрипты", extensions: ["bat", "cmd", "ps1", "sh"] }],
+      filters: [
+        {
+          name: nativeText("scripts"),
+          extensions: ["bat", "cmd", "ps1", "sh"],
+        },
+      ],
     });
     return result.canceled ? null : result.filePaths[0];
   });
@@ -264,9 +270,14 @@ export function registerScriptsIpc(): void {
     if (typeof type !== "string" || !["bat", "cmd", "ps1", "sh"].includes(type))
       throw new Error("Неподдерживаемый тип скрипта");
     const result = await dialog.showSaveDialog({
-      title: "Создать скрипт",
+      title: nativeText("createScript"),
       defaultPath: app.getPath("documents"),
-      filters: [{ name: `Скрипт ${type.toUpperCase()}`, extensions: [type] }],
+      filters: [
+        {
+          name: `${nativeText("script")} ${type.toUpperCase()}`,
+          extensions: [type],
+        },
+      ],
     });
     return result.canceled ? null : (result.filePath ?? null);
   });

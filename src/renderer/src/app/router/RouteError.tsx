@@ -8,9 +8,11 @@ import {
   useRouteError,
 } from "react-router-dom";
 import { useAppStore } from "@renderer/store/app.store";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 import "./RouteError.scss";
 
 export const RouteError: FC = () => {
+  const t = useTranslation();
   const error = useRouteError();
   const navigate = useNavigate();
   const location = useLocation();
@@ -28,8 +30,8 @@ export const RouteError: FC = () => {
         <div className="route-error__icon">
           <TriangleAlert size={25} />
         </div>
-        <h1>Что-то пошло не так</h1>
-        <p>Произошла ошибка. Вернитесь назад или перезапустите приложение.</p>
+        <h1>{t("routeErrorTitle")}</h1>
+        <p>{t("routeErrorHint")}</p>
         <Space wrap>
           <Button
             icon={<ArrowLeft size={15} />}
@@ -39,7 +41,7 @@ export const RouteError: FC = () => {
                 : navigate(-1)
             }
           >
-            Назад
+            {t("back")}
           </Button>
           <Button
             type="primary"
@@ -52,12 +54,12 @@ export const RouteError: FC = () => {
               else window.location.reload();
             }}
           >
-            Перезапустить приложение
+            {t("routeRestart")}
           </Button>
         </Space>
         {developer && (
           <details className="route-error__details">
-            <summary>Информация для разработчика</summary>
+            <summary>{t("routeDetails")}</summary>
             <pre>{detail}</pre>
           </details>
         )}

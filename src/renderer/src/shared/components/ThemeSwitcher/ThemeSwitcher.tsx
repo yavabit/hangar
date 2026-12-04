@@ -4,13 +4,19 @@ import { Tooltip } from "@renderer/shared/components/UI/Tooltip/Tooltip";
 import { Monitor, Moon, Sun } from "lucide-react";
 import type { ThemeMode } from "@schemas/store.schema";
 import { useSettings } from "@renderer/shared/hooks/useSettings";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
+import type { MessageKey } from "@renderer/shared/i18n/messages";
 
-const OPTIONS: { value: ThemeMode; label: string; icon: React.ReactNode }[] = [
-  { value: "light", label: "Светлая", icon: <Sun size={14} strokeWidth={2} /> },
-  { value: "dark", label: "Тёмная", icon: <Moon size={14} strokeWidth={2} /> },
+const OPTIONS: {
+  value: ThemeMode;
+  label: MessageKey;
+  icon: React.ReactNode;
+}[] = [
+  { value: "light", label: "light", icon: <Sun size={14} strokeWidth={2} /> },
+  { value: "dark", label: "dark", icon: <Moon size={14} strokeWidth={2} /> },
   {
     value: "system",
-    label: "Как в системе",
+    label: "systemTheme",
     icon: <Monitor size={14} strokeWidth={2} />,
   },
 ];
@@ -27,6 +33,7 @@ export const ThemeSwitcher: FC<ThemeSwitcherProps> = ({
   withLabels = false,
 }) => {
   const { settings, updateSettings } = useSettings();
+  const t = useTranslation();
   const current = settings.appearance.theme;
 
   const setTheme = (theme: ThemeMode): void => {
@@ -43,13 +50,13 @@ export const ThemeSwitcher: FC<ThemeSwitcherProps> = ({
 
     return (
       <Tooltip
-        title={`Тема: ${option.label.toLowerCase()}. Нажмите для: ${next.label.toLowerCase()}`}
+        title={`${t("theme")}: ${t(option.label).toLowerCase()}. ${t("clickFor")}: ${t(next.label).toLowerCase()}`}
         placement="right"
       >
         <button
           type="button"
           className="sidebar__icon-button"
-          aria-label="Сменить тему"
+          aria-label={t("changeTheme")}
           onClick={() => setTheme(next.value)}
         >
           {option.icon}
@@ -66,9 +73,9 @@ export const ThemeSwitcher: FC<ThemeSwitcherProps> = ({
       options={OPTIONS.map((option) => ({
         value: option.value,
         label: withLabels ? (
-          option.label
+          t(option.label)
         ) : (
-          <Tooltip title={option.label}>
+          <Tooltip title={t(option.label)}>
             <span className="theme-switcher__icon">{option.icon}</span>
           </Tooltip>
         ),

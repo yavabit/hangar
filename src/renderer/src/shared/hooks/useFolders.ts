@@ -1,10 +1,11 @@
+import { useLanguage, useTranslation } from "./useTranslation";
 import { useAppStore } from "@renderer/store/app.store";
 import { useUndoStore } from "@renderer/store/undo.store";
 import { useAppNotification } from "./useAppNotification";
 import { foldersApi } from "../api/folders.api";
 import { Folder } from "@schemas/store.schema";
 import { getIpcErrorMessage } from "../utils/ipcError";
-import { pluralize } from "../utils/pluralize";
+import { formatCount } from "@renderer/shared/i18n/counts";
 
 export type FolderInput = Omit<Folder, "id">;
 
@@ -23,6 +24,8 @@ type UseFolderType = {
 };
 
 export const useFolders = (): UseFolderType => {
+  const t = useTranslation();
+  const language = useLanguage();
   const folders = useAppStore((s) => s.folders);
 
   const addLocal = useAppStore((s) => s.addFolder);
@@ -39,12 +42,12 @@ export const useFolders = (): UseFolderType => {
       addLocal(newFolder);
 
       showSuccess("folder_add", {
-        message: "Папка добавлена",
+        message: t("notifyFolderAdded"),
         description: newFolder.name,
       });
     } catch (e) {
       showError("folder_add", {
-        message: "Ошибка добавления папки",
+        message: t("notifyFolderAddError"),
         description: getIpcErrorMessage(e),
       });
     }
@@ -60,12 +63,12 @@ export const useFolders = (): UseFolderType => {
 
     try {
       await foldersApi.update(id, patch);
-      showSuccess("folder_update", { message: "Папка обновлена" });
+      showSuccess("folder_update", { message: t("notifyFolderUpdated") });
     } catch (e) {
       useAppStore.setState({ folders: prev });
 
       showError("folder_update", {
-        message: "Ошибка обновления",
+        message: t("notifyUpdateError"),
         description: getIpcErrorMessage(e),
       });
     }
@@ -84,19 +87,17 @@ export const useFolders = (): UseFolderType => {
       setFolders(result.folders);
       setProjects(result.projects);
 
-      useUndoStore
-        .getState()
-        .add({
-          token: result.undoToken,
-          label: deleteContents
-            ? "Папка и проекты удалены из Hangar"
-            : "Папка удалена",
-        });
+      useUndoStore.getState().add({
+        token: result.undoToken,
+        label: deleteContents
+          ? t("notifyFolderTreeDeleted")
+          : t("notifyFolderDeleted"),
+      });
     } catch (e) {
       useAppStore.setState({ folders: prev });
 
       showError("folder_remove", {
-        message: "Ошибка удаления",
+        message: t("notifyDeleteError"),
         description: getIpcErrorMessage(e),
       });
     }
@@ -119,15 +120,15 @@ export const useFolders = (): UseFolderType => {
       const target = prev.find((f) => f.id === parentId);
       showSuccess("folder_move", {
         message: target
-          ? `Перемещено в «${target.name}»`
-          : "Перемещено на верхний уровень",
+          ? `${t("notifyMoved")} «${target.name}»`
+          : t("notifyMovedRoot"),
         description: folder.name,
         duration: 2,
       });
     } catch (e) {
       useAppStore.setState({ folders: prev });
       showError("folder_move", {
-        message: "Не удалось переместить папку",
+        message: t("notifyFolderMoveError"),
         description: getIpcErrorMessage(e),
       });
     }
@@ -137,13 +138,13 @@ export const useFolders = (): UseFolderType => {
     try {
       const { opened, skipped } = await foldersApi.openInIde(id);
       showSuccess("folder_open", {
-        message: `Открыто ${opened} ${pluralize(opened, ["проект", "проекта", "проектов"])}`,
-        description: skipped ? `Не найдено на диске: ${skipped}` : undefined,
+        message: `${t("notifyOpened")} ${formatCount("project", opened, language)}`,
+        description: skipped ? `${t("notifyMissing")}: ${skipped}` : undefined,
         duration: 3,
       });
     } catch (e) {
       showError("folder_open", {
-        message: "Не удалось открыть папку в IDE",
+        message: t("notifyFolderOpenError"),
         description: getIpcErrorMessage(e),
       });
     }

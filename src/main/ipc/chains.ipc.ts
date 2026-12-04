@@ -13,14 +13,20 @@ import { store } from "../storage/store";
 import { getMainWindow, sendToRenderer } from "../window";
 import { ProjectService } from "../services/projects.service";
 import { trustedIpcMain as ipcMain } from "./trustedIpc";
+import { translateErrorMessage } from "../i18n/errors";
 
 type Run = { status: ChainStatus; stopped: boolean; pid?: number };
 const runs = new Map<string, Run>();
-const publish = (): void =>
-  sendToRenderer(
-    "chains:status",
-    [...runs.values()].map((run) => run.status),
-  );
+const statuses = (): ChainStatus[] =>
+  [...runs.values()].map(({ status }) => ({
+    ...status,
+    ...(status.message
+      ? { message: translateErrorMessage(status.message) }
+      : {}),
+  }));
+export const publishChainStatuses = (): void =>
+  sendToRenderer("chains:status", statuses());
+const publish = publishChainStatuses;
 const delay = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -177,9 +183,7 @@ export function registerChainsIpc(): void {
     runs.delete(id);
     return chains;
   });
-  ipcMain.handle("chains:status", () =>
-    [...runs.values()].map((run) => run.status),
-  );
+  ipcMain.handle("chains:status", () => statuses());
   ipcMain.handle("chains:acknowledge", (_event, id: string) => {
     const run = runs.get(id);
     if (run?.status.state === "success" && !run.status.seenAt) {

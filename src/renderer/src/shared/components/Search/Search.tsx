@@ -2,6 +2,7 @@ import { FC, ReactNode } from "react";
 import { Input, Tag } from "antd";
 import { Tooltip } from "@renderer/shared/components/UI/Tooltip/Tooltip";
 import { Search as SearchIcon } from "lucide-react";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 
 import "./Search.scss";
 
@@ -22,10 +23,11 @@ type SearchProps = {
 
 export const Search: FC<SearchProps> = ({
   value,
-  placeholder = "Поиск...",
+  placeholder,
   onChange,
   scopeTag,
 }) => {
+  const t = useTranslation();
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>): void => {
     if (scopeTag && e.key === "Backspace" && !e.currentTarget.value) {
       scopeTag.onRemove();
@@ -34,12 +36,12 @@ export const Search: FC<SearchProps> = ({
 
   return (
     <Input
-      placeholder={placeholder}
+      placeholder={placeholder ?? t("searchPlaceholder")}
       prefix={
         <span className="search__prefix">
           <SearchIcon size={16} strokeWidth={2} className="search__icon" />
           {scopeTag && (
-            <Tooltip title="Ищем только здесь. Уберите тег, чтобы искать по всем проектам">
+            <Tooltip title={t("searchScope")}>
               <Tag
                 closable
                 icon={scopeTag.icon}

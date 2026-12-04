@@ -5,6 +5,10 @@ import { getGitHost, toGitWebUrl } from "@renderer/shared/utils/gitUrl";
 import { summarizeGit } from "@renderer/shared/utils/gitSummary";
 import { GithubIcon, GitlabIcon } from "@renderer/shared/assets/icons/brand";
 import { CardAction } from "../CardAction/CardAction";
+import {
+  useLanguage,
+  useTranslation,
+} from "@renderer/shared/hooks/useTranslation";
 
 type GitStatusProps = {
   gitUrl?: string;
@@ -13,6 +17,8 @@ type GitStatusProps = {
 
 /** Действие карточки: открыть репозиторий в браузере. В подсказке — локальный статус git */
 export const GitStatus: FC<GitStatusProps> = ({ gitUrl, git }) => {
+  const language = useLanguage();
+  const t = useTranslation();
   const webUrl = toGitWebUrl(gitUrl);
   const host = getGitHost(gitUrl);
   const icon =
@@ -24,7 +30,7 @@ export const GitStatus: FC<GitStatusProps> = ({ gitUrl, git }) => {
       <GitBranch size={15} strokeWidth={1.9} />
     );
 
-  const lines = git ? summarizeGit(git).lines : [];
+  const lines = git ? summarizeGit(git, language).lines : [];
 
   return (
     <CardAction
@@ -39,9 +45,7 @@ export const GitStatus: FC<GitStatusProps> = ({ gitUrl, git }) => {
               marginTop: lines.length ? 4 : 0,
             }}
           >
-            {webUrl
-              ? "Открыть репозиторий"
-              : "Ссылка на репозиторий не указана"}
+            {webUrl ? t("gitOpen") : t("gitNoUrl")}
           </div>
         </div>
       }

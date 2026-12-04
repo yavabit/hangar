@@ -20,6 +20,10 @@ import { useAppStore } from "@renderer/store/app.store";
 import { BranchSwitcher } from "@renderer/shared/components/BranchSwitcher/BranchSwitcher";
 import { GitBadge } from "@renderer/shared/components/UI/GitBadge/GitBadge";
 import {
+  useLanguage,
+  useTranslation,
+} from "@renderer/shared/hooks/useTranslation";
+import {
   formatDateTime,
   formatRelativeTime,
 } from "@renderer/shared/utils/relativeTime";
@@ -56,6 +60,8 @@ export const FolderChip: FC<{ folder: Pick<Folder, "id" | "name"> }> = ({
 
 /** Последнее открытие из лаунчера, а если его не было — последнее изменение файлов */
 export const ProjectDate: FC<{ project: Project }> = ({ project }) => {
+  const t = useTranslation();
+  const language = useLanguage();
   const opened = project.lastOpenedAt;
 
   if (!opened && !project.lastModified) {
@@ -66,10 +72,14 @@ export const ProjectDate: FC<{ project: Project }> = ({ project }) => {
     <Tooltip
       title={
         <div>
-          {opened && <div>Открыт из Hangar: {formatDateTime(opened)}</div>}
+          {opened && (
+            <div>
+              {t("openedFromHangar")}: {formatDateTime(opened, language)}
+            </div>
+          )}
           <div>
-            Файлы изменены:{" "}
-            {formatDateTime(project.lastModified) || "неизвестно"}
+            {t("filesModified")}:{" "}
+            {formatDateTime(project.lastModified, language) || t("unknown")}
           </div>
         </div>
       }
@@ -77,14 +87,15 @@ export const ProjectDate: FC<{ project: Project }> = ({ project }) => {
       <span className="project-date">
         <Clock size={12} strokeWidth={2} />
         {opened
-          ? `открыт ${formatRelativeTime(opened)}`
-          : `изменён ${formatRelativeTime(project.lastModified)}`}
+          ? `${t("opened")} ${formatRelativeTime(opened, language)}`
+          : `${t("modified")} ${formatRelativeTime(project.lastModified, language)}`}
       </span>
     </Tooltip>
   );
 };
 
 export const TaskLink: FC<{ project: Project }> = ({ project }) => {
+  const t = useTranslation();
   const defaultTrackerUrl = useAppStore(
     (s) => s.settings.common.taskTrackerUrl,
   );
@@ -113,7 +124,7 @@ export const TaskLink: FC<{ project: Project }> = ({ project }) => {
       {project.taskPath}
     </a>
   ) : (
-    <Tooltip title="Укажите адрес таск-трекера в настройках">
+    <Tooltip title={t("trackerMissing")}>
       <span className="task-link task-link--disabled">
         <Link2 size={12} strokeWidth={2} />
         {project.taskPath}
@@ -127,6 +138,7 @@ export const GitLine: FC<{ project: Project; health?: ProjectHealth }> = ({
   project,
   health,
 }) => {
+  const t = useTranslation();
   if (!health) {
     return (
       <>
@@ -137,7 +149,7 @@ export const GitLine: FC<{ project: Project; health?: ProjectHealth }> = ({
   }
 
   if (!health.git) {
-    return <span className="no-git">без git</span>;
+    return <span className="no-git">{t("noGit")}</span>;
   }
 
   return (
@@ -152,19 +164,22 @@ export const GitLine: FC<{ project: Project; health?: ProjectHealth }> = ({
   );
 };
 
-export const MissingNotice: FC<{ onFix: () => void }> = ({ onFix }) => (
-  <div className="missing-notice">
-    <TriangleAlert size={14} strokeWidth={2} />
-    <span>Папка не найдена</span>
-    <button
-      type="button"
-      onClick={(e) => {
-        e.stopPropagation();
-        onFix();
-      }}
-      onDoubleClick={stop}
-    >
-      Исправить путь
-    </button>
-  </div>
-);
+export const MissingNotice: FC<{ onFix: () => void }> = ({ onFix }) => {
+  const t = useTranslation();
+  return (
+    <div className="missing-notice">
+      <TriangleAlert size={14} strokeWidth={2} />
+      <span>{t("folderMissing")}</span>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onFix();
+        }}
+        onDoubleClick={stop}
+      >
+        {t("fixPath")}
+      </button>
+    </div>
+  );
+};

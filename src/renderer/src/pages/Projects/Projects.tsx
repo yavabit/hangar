@@ -24,13 +24,19 @@ import {
   applyProjectFilters,
   matchesFolder,
 } from "@renderer/shared/utils/projectFilters";
-import { pluralize } from "@renderer/shared/utils/pluralize";
+import { formatCount } from "@renderer/shared/i18n/counts";
 import { Folders } from "./components/Folders/Folders";
 import { Onboarding } from "./components/Onboarding/Onboarding";
 import { AddOrEditFolderModal } from "./components/Modals/AddFolderModal";
 import { useFolders } from "@renderer/shared/hooks/useFolders";
+import {
+  useLanguage,
+  useTranslation,
+} from "@renderer/shared/hooks/useTranslation";
 
 export const Projects: FC = () => {
+  const t = useTranslation();
+  const language = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const { addFolder } = useFolders();
@@ -103,7 +109,7 @@ export const Projects: FC = () => {
       onDropProject={(projectId) => void moveProject(projectId, null)}
     >
       <div className="unfiled-drop-target">
-        <Inbox size={16} /> Перетащите сюда, чтобы убрать проект из папки
+        <Inbox size={16} /> {t("dropUnfiled")}
       </div>
     </ProjectDropZone>
   );
@@ -124,14 +130,14 @@ export const Projects: FC = () => {
 
     if (view === "all") {
       return (
-        <Section title="Все проекты" count={visibleProjects.length}>
+        <Section title={t("allProjects")} count={visibleProjects.length}>
           <ProjectList
             items={visibleProjects}
             showFolder
             emptyDescription={
               isSearching
-                ? `Ничего не найдено по запросу «${filters.search.trim()}»`
-                : "Проектов пока нет"
+                ? `${t("noResultsFor")} «${filters.search.trim()}»`
+                : t("noProjects")
             }
             emptyExtra={isSearching ? undefined : addButton}
           />
@@ -146,17 +152,17 @@ export const Projects: FC = () => {
       return nothingFound ? (
         <ProjectList
           items={[]}
-          emptyDescription={`Ничего не найдено по запросу «${filters.search.trim()}»`}
+          emptyDescription={`${t("noResultsFor")} «${filters.search.trim()}»`}
         />
       ) : (
         <>
           {matchedFolders.length > 0 && (
-            <Section title="Папки" count={matchedFolders.length}>
+            <Section title={t("folders")} count={matchedFolders.length}>
               <Folders items={matchedFolders} showCreate={false} showPath />
             </Section>
           )}
           {visibleProjects.length > 0 && (
-            <Section title="Проекты" count={visibleProjects.length}>
+            <Section title={t("projects")} count={visibleProjects.length}>
               {unfiledDropTarget}
               <ProjectList items={visibleProjects} showFolder />
             </Section>
@@ -167,11 +173,11 @@ export const Projects: FC = () => {
 
     return (
       <>
-        <Section title="Папки" count={rootFolders.length}>
+        <Section title={t("folders")} count={rootFolders.length}>
           <Folders items={rootFolders} />
         </Section>
         {visibleProjects.length > 0 && (
-          <Section title="Без папки" count={visibleProjects.length}>
+          <Section title={t("unfiled")} count={visibleProjects.length}>
             <ProjectList items={visibleProjects} />
           </Section>
         )}
@@ -182,8 +188,8 @@ export const Projects: FC = () => {
   return (
     <div>
       <PageHeader
-        title="Проекты"
-        description={`${projects.length} ${pluralize(projects.length, ["проект", "проекта", "проектов"])} · ${folders.length} ${pluralize(folders.length, ["папка", "папки", "папок"])}`}
+        title={t("projects")}
+        description={`${formatCount("project", projects.length, language)} · ${formatCount("folder", folders.length, language)}`}
         extra={
           <>
             <RefreshStatusButton />
@@ -204,7 +210,7 @@ export const Projects: FC = () => {
                 value: "folders",
                 label: (
                   <span className="filters__option">
-                    <FoldersIcon size={15} /> По папкам
+                    <FoldersIcon size={15} /> {t("byFolders")}
                   </span>
                 ),
               },
@@ -212,7 +218,7 @@ export const Projects: FC = () => {
                 value: "all",
                 label: (
                   <span className="filters__option">
-                    <Rows3 size={15} /> Все
+                    <Rows3 size={15} /> {t("all")}
                   </span>
                 ),
               },

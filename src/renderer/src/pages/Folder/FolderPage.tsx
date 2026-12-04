@@ -25,15 +25,20 @@ import {
   applyProjectFilters,
   matchesFolder,
 } from "@renderer/shared/utils/projectFilters";
-import { pluralize } from "@renderer/shared/utils/pluralize";
-
-const rootCrumb: PageBreadcrumb = {
-  title: "Проекты",
-  icon: <LayoutGrid size={13} />,
-  to: "/",
-};
+import { formatCount } from "@renderer/shared/i18n/counts";
+import {
+  useLanguage,
+  useTranslation,
+} from "@renderer/shared/hooks/useTranslation";
 
 export const FolderPage: FC = () => {
+  const t = useTranslation();
+  const language = useLanguage();
+  const rootCrumb: PageBreadcrumb = {
+    title: t("projects"),
+    icon: <LayoutGrid size={13} />,
+    to: "/",
+  };
   const { id = "" } = useParams();
   const navigate = useNavigate();
 
@@ -83,10 +88,10 @@ export const FolderPage: FC = () => {
   if (!folder) {
     return (
       <div>
-        <PageHeader breadcrumbs={[rootCrumb]} title="Папка не найдена" />
-        <Empty description="Возможно, папка была удалена">
+        <PageHeader breadcrumbs={[rootCrumb]} title={t("folderMissing")} />
+        <Empty description={t("folderDeleted")}>
           <Button type="primary" onClick={() => navigate("/")}>
-            К списку проектов
+            {t("folderBack")}
           </Button>
         </Empty>
       </div>
@@ -115,10 +120,8 @@ export const FolderPage: FC = () => {
   ];
 
   const contents = [
-    `${treeProjects.length} ${pluralize(treeProjects.length, ["проект", "проекта", "проектов"])}`,
-    subfolders.length
-      ? `${subfolders.length} ${pluralize(subfolders.length, ["папка", "папки", "папок"])}`
-      : "",
+    formatCount("project", treeProjects.length, language),
+    subfolders.length ? formatCount("folder", subfolders.length, language) : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -128,17 +131,17 @@ export const FolderPage: FC = () => {
       return matchedFolders.length === 0 && visibleProjects.length === 0 ? (
         <ProjectList
           items={[]}
-          emptyDescription={`Ничего не найдено по запросу «${filters.search.trim()}»`}
+          emptyDescription={`${t("noResultsFor")} «${filters.search.trim()}»`}
         />
       ) : (
         <>
           {matchedFolders.length > 0 && (
-            <Section title="Папки" count={matchedFolders.length}>
+            <Section title={t("folders")} count={matchedFolders.length}>
               <Folders items={matchedFolders} showCreate={false} showPath />
             </Section>
           )}
           {visibleProjects.length > 0 && (
-            <Section title="Проекты" count={visibleProjects.length}>
+            <Section title={t("projects")} count={visibleProjects.length}>
               <ProjectList items={visibleProjects} showFolder />
             </Section>
           )}
@@ -149,18 +152,18 @@ export const FolderPage: FC = () => {
     return (
       <>
         {subfolders.length > 0 && (
-          <Section title="Папки" count={subfolders.length}>
+          <Section title={t("folders")} count={subfolders.length}>
             <Folders items={subfolders} parentId={folder.id} />
           </Section>
         )}
         {(ownProjects.length > 0 || subfolders.length === 0) && (
           <Section
-            title={subfolders.length ? "Проекты в этой папке" : "Проекты"}
+            title={subfolders.length ? t("folderProjects") : t("projects")}
             count={ownProjects.length}
           >
             <ProjectList
               items={visibleProjects}
-              emptyDescription="В этой папке пока нет проектов"
+              emptyDescription={t("folderNoProjects")}
               emptyExtra={addButton}
             />
           </Section>
@@ -183,8 +186,8 @@ export const FolderPage: FC = () => {
             <Tooltip
               title={
                 treeProjects.length
-                  ? "Открыть все проекты папки и вложенных папок"
-                  : "В папке нет проектов"
+                  ? t("folderOpenAllHint")
+                  : t("folderNoProjectsShort")
               }
             >
               <span className="tooltip-anchor">
@@ -193,7 +196,7 @@ export const FolderPage: FC = () => {
                   disabled={!treeProjects.length}
                   onClick={() => void openFolderInIde(folder.id)}
                 >
-                  Открыть всё в IDE
+                  {t("folderOpenAll")}
                 </Button>
               </span>
             </Tooltip>
@@ -201,7 +204,7 @@ export const FolderPage: FC = () => {
               icon={<Pencil size={14} />}
               onClick={() => setEditModalOpen(true)}
             >
-              Редактировать
+              {t("editProject")}
             </Button>
             {addButton}
           </>
@@ -210,7 +213,7 @@ export const FolderPage: FC = () => {
       <Filters
         value={filters}
         onChange={setFilters}
-        placeholder={`Поиск в папке «${folder.name}»...`}
+        placeholder={`${t("folderSearch")} «${folder.name}»...`}
         scopeTag={{
           label: folder.name,
           icon: <FolderOpen size={12} />,

@@ -1,4 +1,5 @@
 import { FC, useState } from "react";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 import { FolderPlus } from "lucide-react";
 import { Folder } from "./Folder";
 import {
@@ -28,6 +29,7 @@ export const Folders: FC<FoldersProps> = ({
   showCreate = true,
   showPath = false,
 }) => {
+  const t = useTranslation();
   const [modal, setModal] = useState<{ open: boolean; folder?: FolderType }>({
     open: false,
   });
@@ -68,7 +70,7 @@ export const Folders: FC<FoldersProps> = ({
             onClick={() => setModal({ open: true })}
           >
             <FolderPlus size={layout === "list" ? 16 : 20} strokeWidth={1.8} />
-            <span>{parentId ? "Новая подпапка" : "Новая папка"}</span>
+            <span>{parentId ? t("newSubfolder") : t("newFolder")}</span>
           </button>
         )}
         {items.map((folder) => (

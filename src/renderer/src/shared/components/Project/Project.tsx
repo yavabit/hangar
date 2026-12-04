@@ -18,6 +18,7 @@ import {
   TaskLink,
 } from "./ProjectParts";
 import { getProjectDeleteConfirm } from "./deleteConfirm";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 
 import "./Projects.scss";
 
@@ -36,13 +37,14 @@ const ProjectCard: FC<ProjectViewProps> = ({
   health,
   onEdit,
 }) => {
+  const t = useTranslation();
   const { toggleFavorite, removeProject, openProjectInIde } = useProjects();
   const launching = useUiStore((s) => s.launchingProjectId === item.id);
 
   const missing = health?.exists === false;
   const stackLabel = health?.stacks.length
     ? formatStacks(health.stacks)
-    : "Проект";
+    : t("projectSingular");
 
   return (
     <CardShell
@@ -57,6 +59,7 @@ const ProjectCard: FC<ProjectViewProps> = ({
       deleteConfirm={getProjectDeleteConfirm(
         item,
         () => void removeProject(item.id),
+        t,
       )}
       onDoubleClick={missing ? undefined : () => void openProjectInIde(item.id)}
     >

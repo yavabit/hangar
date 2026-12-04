@@ -1,5 +1,26 @@
 import { contextBridge, ipcRenderer } from "electron";
 import type { ElectronApi, RuntimeInfo } from "../shared/api/api.types";
+import {
+  resolveLanguage,
+  type LanguagePreference,
+} from "../shared/utils/language";
+
+window.addEventListener("DOMContentLoaded", () => {
+  if (!document.querySelector(".splash__status")) return;
+  void ipcRenderer
+    .invoke("app:language")
+    .then((data: { preference: LanguagePreference; systemLocale: string }) => {
+      const language = resolveLanguage(data.preference, data.systemLocale);
+      document.documentElement.lang = language;
+      const status = document.querySelector(".splash__status");
+      if (status)
+        status.textContent =
+          language === "ru"
+            ? "Выкатываем проекты…"
+            : "Preparing your projects…";
+    })
+    .catch(() => undefined);
+});
 
 /** Подписка на событие из main. Возвращает функцию отписки */
 const subscribe = <T>(
@@ -52,6 +73,7 @@ const api: ElectronApi = {
   settings: {
     get: () => ipcRenderer.invoke("settings:get"),
     set: (settings) => ipcRenderer.invoke("settings:set", settings),
+    onChanged: (callback) => subscribe("settings:changed", callback),
   },
   projects: {
     getAll: () => ipcRenderer.invoke("projects:getAll"),
@@ -108,6 +130,7 @@ const api: ElectronApi = {
       subscribe("palette:hidden", () => callback()),
     openInMain: (route) => ipcRenderer.invoke("app:openInMain", route),
     onNavigate: (callback) => subscribe("app:navigate", callback),
+    onSystemLanguage: (callback) => subscribe("app:system-language", callback),
   },
   updates: {
     getStatus: () => ipcRenderer.invoke("updates:getStatus"),

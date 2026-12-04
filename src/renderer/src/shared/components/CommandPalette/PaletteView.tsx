@@ -1,3 +1,7 @@
+import {
+  useLanguage,
+  useTranslation,
+} from "@renderer/shared/hooks/useTranslation";
 import { FC, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -90,6 +94,8 @@ export const PaletteView: FC<PaletteViewProps> = ({
   onClose,
   standalone = false,
 }) => {
+  const t = useTranslation();
+  const language = useLanguage();
   const projects = useAppStore((s) => s.projects);
   const folders = useAppStore((s) => s.folders);
   const health = useAppStore((s) => s.health);
@@ -274,7 +280,7 @@ export const PaletteView: FC<PaletteViewProps> = ({
   const openBranches = async (project: Project): Promise<void> => {
     if (!health[project.id]?.git) {
       showError("palette_branches", {
-        message: "Проект не является git-репозиторием",
+        message: t("palNotGit"),
         description: project.name,
       });
       return;
@@ -302,7 +308,7 @@ export const PaletteView: FC<PaletteViewProps> = ({
     } catch (e) {
       setBranchMode(null);
       showError("palette_branches", {
-        message: "Не удалось получить ветки",
+        message: t("palBranchesError"),
         description: getIpcErrorMessage(e),
       });
     }
@@ -316,14 +322,14 @@ export const PaletteView: FC<PaletteViewProps> = ({
     try {
       await gitApi.switchBranch(branchMode.project.id, branch.name);
       showSuccess("git_switch", {
-        message: "Ветка переключена",
+        message: t("palSwitched"),
         description: `${branchMode.project.name}: ${branch.name}`,
         duration: 2,
       });
       onClose();
     } catch (e) {
       showError("git_switch", {
-        message: "Не удалось переключить ветку",
+        message: t("palSwitchError"),
         description: getIpcErrorMessage(e),
         duration: 8,
       });
@@ -434,7 +440,7 @@ export const PaletteView: FC<PaletteViewProps> = ({
             )}
             {missing && (
               <span className="palette__missing">
-                <TriangleAlert size={11} /> нет папки
+                <TriangleAlert size={11} /> {t("palMissing")}
               </span>
             )}
             {project.description && (
@@ -460,7 +466,7 @@ export const PaletteView: FC<PaletteViewProps> = ({
           <span className="palette__time">
             {project.folderId && folderNames.get(project.folderId)}
             {project.lastOpenedAt &&
-              ` · ${formatRelativeTime(project.lastOpenedAt)}`}
+              ` · ${formatRelativeTime(project.lastOpenedAt, language)}`}
           </span>
         </div>
       </>
@@ -474,7 +480,7 @@ export const PaletteView: FC<PaletteViewProps> = ({
           <button
             type="button"
             className="palette__back"
-            aria-label="Назад к проектам"
+            aria-label={t("palBack")}
             onClick={() => {
               setBranchMode(null);
               resetQuery();
@@ -491,8 +497,8 @@ export const PaletteView: FC<PaletteViewProps> = ({
         <input
           ref={inputRef}
           value={query}
-          placeholder={branchMode ? "Найти ветку…" : "Найти проект или папку…"}
-          aria-label="Поиск"
+          placeholder={branchMode ? t("palFindBranch") : t("palFindProject")}
+          aria-label={t("search")}
           onChange={(e) => {
             setQuery(e.target.value);
             setActiveIndex(0);
@@ -511,7 +517,7 @@ export const PaletteView: FC<PaletteViewProps> = ({
             }}
           >
             <Star size={15} fill={favoritesOnly ? "currentColor" : "none"} />{" "}
-            Избранное
+            {t("favorites")}
           </button>
         )}
         <kbd>Esc</kbd>
@@ -519,10 +525,10 @@ export const PaletteView: FC<PaletteViewProps> = ({
 
       <div className="palette__list" ref={listRef} role="listbox">
         {branchMode && !branchMode.branches && (
-          <div className="palette__empty">Загружаем ветки…</div>
+          <div className="palette__empty">{t("palLoading")}</div>
         )}
         {count === 0 && (!branchMode || branchMode.branches) && (
-          <div className="palette__empty">Ничего не найдено</div>
+          <div className="palette__empty">{t("nothingFound")}</div>
         )}
 
         {branchMode
@@ -549,10 +555,10 @@ export const PaletteView: FC<PaletteViewProps> = ({
                   <div className="palette__title">{branch.name}</div>
                   <div className="palette__subtitle">
                     {branch.current
-                      ? "Текущая ветка"
+                      ? t("palCurrentBranch")
                       : branch.remote
-                        ? "Ветка на сервере — будет создана локально"
-                        : "Локальная ветка"}
+                        ? t("palRemoteBranch")
+                        : t("palLocalBranch")}
                   </div>
                 </div>
               </div>
@@ -589,8 +595,8 @@ export const PaletteView: FC<PaletteViewProps> = ({
                       <div className="palette__subtitle">
                         {item.folder.parentId &&
                         folderNames.has(item.folder.parentId)
-                          ? `Папка в ${folderNames.get(item.folder.parentId)} · перейти`
-                          : "Папка · перейти"}
+                          ? `${t("palFolderInside")} ${folderNames.get(item.folder.parentId)} · ${t("palGo")}`
+                          : t("palFolderOpen")}
                       </div>
                     </div>
                   </>
@@ -601,10 +607,10 @@ export const PaletteView: FC<PaletteViewProps> = ({
                     </span>
                     <div className="palette__main">
                       <div className="palette__title">
-                        Добавить проект «{item.name}»
+                        {t("palAddProject")} «{item.name}»
                       </div>
                       <div className="palette__subtitle">
-                        Найден в папке алиаса · {item.path}
+                        {t("palFoundAlias")} · {item.path}
                       </div>
                     </div>
                   </>
@@ -620,12 +626,12 @@ export const PaletteView: FC<PaletteViewProps> = ({
                     <div className="palette__main">
                       <div className="palette__title">
                         {item.action === "project"
-                          ? "Добавить проект"
-                          : "Создать папку"}{" "}
+                          ? t("palAddProject")
+                          : t("palCreateFolder")}{" "}
                         «{item.name}»
                       </div>
                       <div className="palette__subtitle">
-                        Открыть форму в Hangar
+                        {t("palOpenForm")}
                       </div>
                     </div>
                   </>
@@ -638,28 +644,28 @@ export const PaletteView: FC<PaletteViewProps> = ({
         {branchMode ? (
           <>
             <span>
-              <kbd>Enter</kbd> переключить
+              <kbd>Enter</kbd> {t("palSwitch")}
             </span>
             <span>
-              <kbd>Esc</kbd> назад
+              <kbd>Esc</kbd> {t("palBackAction")}
             </span>
           </>
         ) : (
           <>
             <span>
-              <kbd>Enter</kbd> в IDE
+              <kbd>Enter</kbd> {t("palIde")}
             </span>
             <span>
               <kbd>Ctrl</kbd>
-              <kbd>Enter</kbd> в проводнике
+              <kbd>Enter</kbd> {t("palExplorer")}
             </span>
             <span>
               <kbd>Ctrl</kbd>
-              <kbd>T</kbd> терминал
+              <kbd>T</kbd> {t("palTerminal")}
             </span>
             <span>
               <kbd>Ctrl</kbd>
-              <kbd>B</kbd> ветка
+              <kbd>B</kbd> {t("palBranch")}
             </span>
           </>
         )}
@@ -669,7 +675,7 @@ export const PaletteView: FC<PaletteViewProps> = ({
             className="palette__brand palette__brand--button"
             onClick={() => onNavigate("/")}
           >
-            Открыть Hangar
+            {t("palOpenHangar")}
           </button>
         ) : (
           <span className="palette__brand">Hangar</span>

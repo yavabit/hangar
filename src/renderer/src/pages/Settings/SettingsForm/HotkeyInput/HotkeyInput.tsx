@@ -1,4 +1,5 @@
 import { FC, useState } from "react";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 import { Button, Input, Space, Tooltip } from "antd";
 import { X } from "lucide-react";
 import { formatHotkey } from "@renderer/shared/utils/hotkey";
@@ -53,6 +54,7 @@ const toAcceleratorKey = (e: React.KeyboardEvent): string | null => {
 
 /** Поле, которое записывает нажатое сочетание клавиш */
 export const HotkeyInput: FC<HotkeyInputProps> = ({ value = "", onChange }) => {
+  const t = useTranslation();
   const [recording, setRecording] = useState(false);
 
   const handleKeyDown = (e: React.KeyboardEvent): void => {
@@ -88,14 +90,8 @@ export const HotkeyInput: FC<HotkeyInputProps> = ({ value = "", onChange }) => {
     <Space.Compact style={{ width: 360 }}>
       <Input
         readOnly
-        value={
-          recording
-            ? "Нажмите сочетание клавиш…"
-            : value
-              ? formatHotkey(value)
-              : ""
-        }
-        placeholder="Не назначено"
+        value={recording ? t("hotkeyRecord") : value ? formatHotkey(value) : ""}
+        placeholder={t("hotkeyUnassigned")}
         onFocus={() => setRecording(true)}
         onBlur={() => setRecording(false)}
         onKeyDown={handleKeyDown}
@@ -104,7 +100,7 @@ export const HotkeyInput: FC<HotkeyInputProps> = ({ value = "", onChange }) => {
           fontWeight: value && !recording ? 600 : undefined,
         }}
       />
-      <Tooltip title="Отключить">
+      <Tooltip title={t("disable")}>
         <Button
           icon={<X size={15} />}
           disabled={!value}

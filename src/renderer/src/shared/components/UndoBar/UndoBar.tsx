@@ -3,12 +3,14 @@ import { Button } from "antd";
 import { useUndoStore } from "@renderer/store/undo.store";
 import { useAppNotification } from "@renderer/shared/hooks/useAppNotification";
 import { UNDO_DURATION_MS } from "@common/utils/undoDuration";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 import "./UndoBar.scss";
 
 const UndoNotice: FC<{
   notice: { token: string; label: string; expiresAt: number };
   onUndo: () => void;
 }> = ({ notice, onUndo }) => {
+  const t = useTranslation();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 200);
@@ -20,12 +22,12 @@ const UndoNotice: FC<{
       <span>{notice.label}</span>
       <span
         className="undo-bar__timer"
-        aria-label={`Осталось ${Math.ceil(remaining / 1000)} секунд`}
+        aria-label={`${t("undoRemaining")}: ${Math.ceil(remaining / 1000)}`}
       >
-        {Math.ceil(remaining / 1000)} с
+        {Math.ceil(remaining / 1000)} {t("secondsShort")}
       </span>
       <Button type="link" onClick={onUndo}>
-        Отменить
+        {t("undo")}
       </Button>
       <div className="undo-bar__track">
         <div
@@ -38,6 +40,7 @@ const UndoNotice: FC<{
 };
 
 export const UndoBar: FC = () => {
+  const t = useTranslation();
   const notices = useUndoStore((state) => state.notices);
   const remove = useUndoStore((state) => state.remove);
   const { showError } = useAppNotification();
@@ -45,12 +48,12 @@ export const UndoBar: FC = () => {
     () =>
       window.api.app.onUndoError((message) =>
         showError("undo-file-error", {
-          message: "Не удалось переместить файл в корзину",
+          message: t("undoTrashError"),
           description: message,
           duration: 8,
         }),
       ),
-    [showError],
+    [showError, t],
   );
   return (
     <div className="undo-bars" aria-live="polite">
@@ -65,7 +68,7 @@ export const UndoBar: FC = () => {
               .catch((error: unknown) => {
                 remove(notice.token);
                 showError("undo-error", {
-                  message: "Не удалось отменить удаление",
+                  message: t("undoError"),
                   description:
                     error instanceof Error ? error.message : String(error),
                   duration: 8,

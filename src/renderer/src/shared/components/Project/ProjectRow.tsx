@@ -7,6 +7,7 @@ import { useProjects } from "@renderer/shared/hooks/useProjects";
 import { useUiStore } from "@renderer/store/ui.store";
 import type { ProjectViewProps } from "./Project";
 import { getProjectDeleteConfirm } from "./deleteConfirm";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 import { ProjectActions } from "./ProjectActions";
 import { ProjectActivity } from "./ProjectActivity";
 import {
@@ -25,6 +26,7 @@ const ProjectRowView: FC<ProjectViewProps> = ({
   health,
   onEdit,
 }) => {
+  const t = useTranslation();
   const { toggleFavorite, removeProject, openProjectInIde } = useProjects();
   const launching = useUiStore((s) => s.launchingProjectId === item.id);
   const missing = health?.exists === false;
@@ -72,7 +74,11 @@ const ProjectRowView: FC<ProjectViewProps> = ({
           onEdit={() => onEdit(item.id)}
         />
         <DeleteAction
-          {...getProjectDeleteConfirm(item, () => void removeProject(item.id))}
+          {...getProjectDeleteConfirm(
+            item,
+            () => void removeProject(item.id),
+            t,
+          )}
         />
       </div>
     </div>

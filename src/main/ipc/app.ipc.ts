@@ -9,12 +9,21 @@ import { UpdateService } from "../services/update.service";
 import { getWindowInfo, sendToMainWindow, showMainWindow } from "../window";
 import { hidePalette, showPalette } from "../palette";
 import type { AppState } from "../../shared/api/api.types";
+import { resolveLanguage } from "../../shared/utils/language";
 import { undoDeletion } from "../services/undo.service";
 
 export function registerAppIpc(): void {
+  ipcMain.handle("app:language", () => ({
+    preference: SettingsStorage.get().appearance.language,
+    systemLocale: resolveLanguage("system", app.getPreferredSystemLanguages()),
+  }));
   ipcMain.handle("app:undoDeletion", (_, token: string) => undoDeletion(token));
   ipcMain.handle("app:get", (): AppState => {
     return {
+      systemLocale: resolveLanguage(
+        "system",
+        app.getPreferredSystemLanguages(),
+      ),
       settings: SettingsStorage.get(),
       projects: ProjectsStorage.getAll(),
       folders: FoldersStorage.getAll(),

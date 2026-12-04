@@ -4,6 +4,7 @@ import { FolderSearch, Keyboard, Plus, Tag, X } from "lucide-react";
 import logo from "@renderer/shared/assets/logo/logo.svg";
 import { useAppStore } from "@renderer/store/app.store";
 import { formatHotkey } from "@renderer/shared/utils/hotkey";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 
 import "./Onboarding.scss";
 
@@ -22,6 +23,7 @@ export const Onboarding: FC<OnboardingProps> = ({
   onAliases,
   onClosePreview,
 }) => {
+  const t = useTranslation();
   const hotkey = useAppStore((s) => s.settings.common.globalHotkey);
 
   return (
@@ -33,15 +35,12 @@ export const Onboarding: FC<OnboardingProps> = ({
           icon={<X size={16} />}
           onClick={onClosePreview}
         >
-          Закрыть предпросмотр
+          {t("onboardingClose")}
         </Button>
       )}
       <img src={logo} alt="" className="onboarding__logo" />
-      <h2 className="onboarding__title">Добро пожаловать в Hangar</h2>
-      <p className="onboarding__text">
-        Соберите рабочие и личные проекты в одном месте — дальше любой из них
-        открывается в IDE за пару нажатий.
-      </p>
+      <h2 className="onboarding__title">{t("onboardingWelcome")}</h2>
+      <p className="onboarding__text">{t("onboardingDescription")}</p>
 
       <div className="onboarding__steps">
         <button
@@ -50,23 +49,27 @@ export const Onboarding: FC<OnboardingProps> = ({
           onClick={onImport}
         >
           <FolderSearch size={20} strokeWidth={1.8} />
-          <span className="onboarding__step-title">Импортировать папку</span>
+          <span className="onboarding__step-title">
+            {t("onboardingImport")}
+          </span>
           <span className="onboarding__step-text">
-            Найдём все проекты внутри, например в D:\Dev
+            {t("onboardingImportHint")}
           </span>
         </button>
         <button type="button" className="onboarding__step" onClick={onAdd}>
           <Plus size={20} strokeWidth={1.8} />
-          <span className="onboarding__step-title">Добавить вручную</span>
+          <span className="onboarding__step-title">{t("onboardingAdd")}</span>
           <span className="onboarding__step-text">
-            Один проект: путь, папка, ссылка на задачу
+            {t("onboardingAddHint")}
           </span>
         </button>
         <button type="button" className="onboarding__step" onClick={onAliases}>
           <Tag size={20} strokeWidth={1.8} />
-          <span className="onboarding__step-title">Настроить алиасы</span>
+          <span className="onboarding__step-title">
+            {t("onboardingAliases")}
+          </span>
           <span className="onboarding__step-text">
-            Короткие пути вроде @work вместо длинных
+            {t("onboardingAliasesHint")}
           </span>
         </button>
       </div>
@@ -74,7 +77,7 @@ export const Onboarding: FC<OnboardingProps> = ({
       {hotkey && (
         <div className="onboarding__hint">
           <Keyboard size={14} />
-          Поиск проекта из любого приложения — <kbd>{formatHotkey(hotkey)}</kbd>
+          {t("onboardingSearch")} — <kbd>{formatHotkey(hotkey)}</kbd>
         </div>
       )}
     </section>

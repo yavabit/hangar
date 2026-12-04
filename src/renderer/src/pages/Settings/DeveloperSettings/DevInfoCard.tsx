@@ -1,3 +1,8 @@
+import {
+  useLanguage,
+  useTranslation,
+} from "@renderer/shared/hooks/useTranslation";
+import type { MessageKey } from "@renderer/shared/i18n/messages";
 import { FC, useEffect, useState } from "react";
 import { Button } from "antd";
 import { Copy, Info, RefreshCw } from "lucide-react";
@@ -8,24 +13,26 @@ import { useAppStore } from "@renderer/store/app.store";
 type Row = [label: string, value: string];
 type Group = { title: string; rows: Row[]; mono?: boolean };
 
-const formatBytes = (bytes: number): string => {
+const formatBytes = (bytes: number, language: "ru" | "en"): string => {
   if (bytes >= 1024 ** 3) {
-    return `${(bytes / 1024 ** 3).toFixed(1)} ГБ`;
+    return `${(bytes / 1024 ** 3).toFixed(1)} ${language === "ru" ? "ГБ" : "GB"}`;
   }
   if (bytes >= 1024 ** 2) {
-    return `${(bytes / 1024 ** 2).toFixed(1)} МБ`;
+    return `${(bytes / 1024 ** 2).toFixed(1)} ${language === "ru" ? "МБ" : "MB"}`;
   }
-  return `${Math.max(1, Math.round(bytes / 1024))} КБ`;
+  return `${Math.max(1, Math.round(bytes / 1024))} ${language === "ru" ? "КБ" : "KB"}`;
 };
 
-const formatUptime = (seconds: number): string => {
+const formatUptime = (seconds: number, language: "ru" | "en"): string => {
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
-  return hours ? `${hours} ч ${minutes} мин` : `${minutes} мин`;
+  return hours
+    ? `${hours} ${language === "ru" ? "ч" : "h"} ${minutes} ${language === "ru" ? "мин" : "min"}`
+    : `${minutes} ${language === "ru" ? "мин" : "min"}`;
 };
 
-const formatDate = (iso: string): string =>
-  new Date(iso).toLocaleString("ru-RU", {
+const formatDate = (iso: string, language: "ru" | "en"): string =>
+  new Date(iso).toLocaleString(language === "ru" ? "ru-RU" : "en-US", {
     dateStyle: "medium",
     timeStyle: "short",
   });
@@ -35,52 +42,58 @@ const colorGamut = (): string =>
     (gamut) => window.matchMedia(`(color-gamut: ${gamut})`).matches,
   ) ?? "-";
 
-const buildGroups = (info: DevInfo, theme: string, mica: boolean): Group[] => [
+const buildGroups = (
+  info: DevInfo,
+  theme: string,
+  mica: boolean,
+  t: (key: MessageKey) => string,
+  language: "ru" | "en",
+): Group[] => [
   {
-    title: "Приложение",
+    title: t("diApp"),
     rows: [
-      ["Версия", info.app.version],
+      [t("diVersion"), info.app.version],
+      [t("diBuild"), info.app.packaged ? t("diInstalledApp") : "npm run dev"],
+      [t("diBuilt"), formatDate(info.app.builtAt, language)],
       [
-        "Сборка",
-        info.app.packaged ? "установленное приложение" : "npm run dev",
+        t("diInstalled"),
+        info.app.installedAt ? formatDate(info.app.installedAt, language) : "-",
       ],
-      ["Собрано", formatDate(info.app.builtAt)],
-      [
-        "Установлено",
-        info.app.installedAt ? formatDate(info.app.installedAt) : "-",
-      ],
-      ["Работает", formatUptime(info.app.uptime)],
-      ["Файл", info.app.executable],
+      [t("diUptime"), formatUptime(info.app.uptime, language)],
+      [t("diFile"), info.app.executable],
     ],
   },
   {
-    title: "Система",
+    title: t("diSystem"),
     rows: [
-      ["ОС", info.system.name],
-      ["Платформа", `${info.system.platform} ${info.system.arch}`],
-      ["Процессор", `${info.system.cpu}, ${info.system.cores} потоков`],
-      ["Память", formatBytes(info.system.memory)],
-      ["Язык", info.system.locale],
+      [t("diOs"), info.system.name],
+      [t("diPlatform"), `${info.system.platform} ${info.system.arch}`],
       [
-        "Экран",
-        `${window.screen.width}×${window.screen.height}, масштаб ${window.devicePixelRatio * 100}%`,
+        t("diProcessor"),
+        `${info.system.cpu}, ${info.system.cores} ${t("diThreads")}`,
       ],
-      ["Цветовой охват", colorGamut()],
-      ["Тема", `${theme}${mica ? ", фон Mica" : ""}`],
+      [t("diMemory"), formatBytes(info.system.memory, language)],
+      [t("language"), info.system.locale],
+      [
+        t("diScreen"),
+        `${window.screen.width}×${window.screen.height}, ${t("diScale")} ${window.devicePixelRatio * 100}%`,
+      ],
+      [t("diGamut"), colorGamut()],
+      [t("theme"), `${theme}${mica ? `, ${t("diMica")}` : ""}`],
     ],
   },
   {
-    title: "Данные",
+    title: t("diData"),
     rows: [
-      ["Проекты", String(info.data.projects)],
-      ["Папки", String(info.data.folders)],
-      ["Алиасы", String(info.data.aliases)],
-      ["Размер файла", formatBytes(info.data.dataSize)],
-      ["Файл данных", info.data.dataFile],
+      [t("projects"), String(info.data.projects)],
+      [t("folders"), String(info.data.folders)],
+      [t("diAliases"), String(info.data.aliases)],
+      [t("diFileSize"), formatBytes(info.data.dataSize, language)],
+      [t("diDataFile"), info.data.dataFile],
     ],
   },
-  { title: "Движок", rows: Object.entries(info.engine), mono: true },
-  { title: "Пакеты", rows: Object.entries(info.packages), mono: true },
+  { title: t("diEngine"), rows: Object.entries(info.engine), mono: true },
+  { title: t("diPackages"), rows: Object.entries(info.packages), mono: true },
 ];
 
 const toText = (groups: Group[]): string =>
@@ -95,6 +108,8 @@ const toText = (groups: Group[]): string =>
 
 /** Сведения о сборке, системе и данных. Копируются одним текстом — для отчёта об ошибке */
 export const DevInfoCard: FC = () => {
+  const t = useTranslation();
+  const language = useLanguage();
   const theme = useAppStore((s) => s.settings.appearance.theme);
   const mica = useAppStore((s) => s.window.mica);
   const { showSuccess } = useAppNotification();
@@ -106,11 +121,11 @@ export const DevInfoCard: FC = () => {
 
   useEffect(load, []);
 
-  const groups = info ? buildGroups(info, theme, mica) : [];
+  const groups = info ? buildGroups(info, theme, mica, t, language) : [];
 
   const copy = async (): Promise<void> => {
     await window.api.dev.copyText(toText(groups));
-    showSuccess("dev_copy", { message: "Сведения скопированы" });
+    showSuccess("dev_copy", { message: t("diCopied") });
   };
 
   return (
@@ -119,22 +134,20 @@ export const DevInfoCard: FC = () => {
         <div className="settings-card__head">
           <Info size={18} strokeWidth={1.8} />
           <div>
-            <div className="settings-card__title">Информация</div>
-            <div className="settings-card__text">
-              Сборка, система, данные и версии пакетов
-            </div>
+            <div className="settings-card__title">{t("diInfo")}</div>
+            <div className="settings-card__text">{t("diInfoHint")}</div>
           </div>
         </div>
         <div className="dev-info__actions">
           <Button icon={<RefreshCw size={14} />} onClick={load}>
-            Обновить
+            {t("diRefresh")}
           </Button>
           <Button
             icon={<Copy size={14} />}
             disabled={!info}
             onClick={() => void copy()}
           >
-            Копировать
+            {t("diCopy")}
           </Button>
         </div>
       </div>

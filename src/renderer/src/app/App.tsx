@@ -7,8 +7,10 @@ import { StyleWarmup } from "./StyleWarmup";
 import { getSplashRemainingTime, hideSplash } from "./splash";
 import { useAppSync } from "./useAppSync";
 import { UndoBar } from "@renderer/shared/components/UndoBar/UndoBar";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 
 function App(): React.JSX.Element | null {
+  const t = useTranslation();
   const load = useAppStore((s) => s.load);
   const hydrated = useAppStore((s) => s.hydrated);
   const loadError = useAppStore((s) => s.loadError);
@@ -37,11 +39,11 @@ function App(): React.JSX.Element | null {
     return (
       <Result
         status="error"
-        title="Не удалось загрузить данные"
+        title={t("appLoadError")}
         subTitle={loadError}
         extra={
           <Button type="primary" onClick={() => void load()}>
-            Повторить
+            {t("retry")}
           </Button>
         }
       />

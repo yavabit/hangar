@@ -19,7 +19,12 @@ import { startDragPreview } from "@renderer/shared/utils/dragPreview";
 import { folderColorStyle } from "@renderer/shared/utils/folderColor";
 import { formatRelativeTime } from "@renderer/shared/utils/relativeTime";
 import { getLatestActivity } from "@renderer/shared/utils/projectFilters";
-import { pluralize } from "@renderer/shared/utils/pluralize";
+import { formatCount } from "@renderer/shared/i18n/counts";
+import {
+  useLanguage,
+  useTranslation,
+} from "@renderer/shared/hooks/useTranslation";
+import type { Language } from "@common/utils/language";
 
 const PREVIEW_COUNT = 4;
 
@@ -57,16 +62,17 @@ const StackPreview: FC<{ projects: Project[]; health: ProjectsHealth }> = ({
 };
 
 /** «6 проектов · 2 папки» — с учётом вложенных */
-const formatContents = (projects: number, folders: number): string => {
+const formatContents = (
+  projects: number,
+  folders: number,
+  language: Language,
+  empty: string,
+): string => {
   const parts = [
-    projects
-      ? `${projects} ${pluralize(projects, ["проект", "проекта", "проектов"])}`
-      : "",
-    folders
-      ? `${folders} ${pluralize(folders, ["папка", "папки", "папок"])}`
-      : "",
+    projects ? formatCount("project", projects, language) : "",
+    folders ? formatCount("folder", folders, language) : "",
   ].filter(Boolean);
-  return parts.join(" · ") || "Пусто";
+  return parts.join(" · ") || empty;
 };
 
 export const Folder: FC<FolderProps> = ({
@@ -80,6 +86,8 @@ export const Folder: FC<FolderProps> = ({
   layout = "grid",
   showPath = false,
 }) => {
+  const t = useTranslation();
+  const language = useLanguage();
   const navigate = useNavigate();
   const tree = useFolderTree();
   const draggingFolderId = useUiStore((s) => s.draggingFolderId);
@@ -90,24 +98,31 @@ export const Folder: FC<FolderProps> = ({
   const subfolders = tree.childrenOf(folder.id);
   const count = projects.length;
   const lastActivity = getLatestActivity(projects);
-  const contents = formatContents(count, subfolders.length);
+  const contents = formatContents(
+    count,
+    subfolders.length,
+    language,
+    t("folderEmpty"),
+  );
   const parent = tree.folders.find((f) => f.id === folder.parentId);
   const hasContents = count > 0 || subfolders.length > 0;
   const description =
-    showPath && parent ? `в ${tree.pathLabel(parent.id)}` : folder.description;
+    showPath && parent
+      ? `${t("folderIn")} ${tree.pathLabel(parent.id)}`
+      : folder.description;
   const subtitle = [description, contents].filter(Boolean).join(" · ");
 
   const actions = (
     <>
       <CardAction
-        title={count ? "Открыть все проекты в IDE" : "В папке нет проектов"}
+        title={count ? t("folderOpenProjects") : t("folderNoProjectsShort")}
         icon={<Layers size={15} strokeWidth={1.9} />}
         variant="primary"
         disabled={!count}
         onClick={() => onOpenAll(folder)}
       />
       <CardAction
-        title="Редактировать"
+        title={t("editProject")}
         icon={<Pencil size={15} strokeWidth={1.9} />}
         onClick={() => onEdit(folder)}
       />
@@ -115,10 +130,12 @@ export const Folder: FC<FolderProps> = ({
   );
 
   const deleteConfirm: DeleteConfirm = {
-    title: "Удаление папки",
+    title: t("folderDeleteTitle"),
     description: (
       <div className="folder-delete">
-        <div>Удалить папку «{folder.name}»?</div>
+        <div>
+          {t("folderDelete")} «{folder.name}»?
+        </div>
         {hasContents && (
           <label className="folder-delete__option">
             <Switch
@@ -128,8 +145,8 @@ export const Folder: FC<FolderProps> = ({
             />
             <span>
               {deleteContents
-                ? `Вместе с содержимым: ${contents}`
-                : `Содержимое переедет ${parent ? `в «${parent.name}»` : "на верхний уровень"}`}
+                ? `${t("folderWithContents")}: ${contents}`
+                : `${t("folderMoveContents")} ${parent ? `${t("folderTo")} «${parent.name}»` : t("folderToRoot")}`}
             </span>
           </label>
         )}
@@ -189,13 +206,13 @@ export const Folder: FC<FolderProps> = ({
             {folder.name}
           </div>
           <div className="folder-card__description">
-            {description || "Без описания"}
+            {description || t("noDescription")}
           </div>
         </div>
         {count > 0 && <StackPreview projects={projects} health={health} />}
         <span className="folder-row__count">{contents}</span>
         <span className="folder-row__activity">
-          {lastActivity ? formatRelativeTime(lastActivity) : ""}
+          {lastActivity ? formatRelativeTime(lastActivity, language) : ""}
         </span>
         <div
           className="folder-row__actions"
@@ -237,7 +254,7 @@ export const Folder: FC<FolderProps> = ({
           {count > 0 && <StackPreview projects={projects} health={health} />}
           {lastActivity && (
             <span className="folder-card__activity">
-              {formatRelativeTime(lastActivity)}
+              {formatRelativeTime(lastActivity, language)}
             </span>
           )}
         </div>

@@ -6,8 +6,7 @@ import { CardAction } from "@renderer/shared/components/UI/CardAction/CardAction
 import { GitStatus } from "@renderer/shared/components/UI/GitStatus/GitStatus";
 import { useProjects } from "@renderer/shared/hooks/useProjects";
 import { ProjectCommands } from "./ProjectCommands";
-
-const MISSING_HINT = "Папка не найдена. Исправьте путь в настройках проекта";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 
 type ProjectActionsProps = {
   project: Project;
@@ -21,13 +20,14 @@ export const ProjectActions: FC<ProjectActionsProps> = ({
   health,
   onEdit,
 }) => {
+  const t = useTranslation();
   const { openProjectInIde, openProjectFolder } = useProjects();
   const missing = health?.exists === false;
 
   return (
     <>
       <CardAction
-        title={missing ? MISSING_HINT : "Открыть в IDE (или двойной клик)"}
+        title={missing ? t("missingHint") : t("openIde")}
         icon={<Code size={15} strokeWidth={2} />}
         variant="primary"
         disabled={missing}
@@ -36,13 +36,13 @@ export const ProjectActions: FC<ProjectActionsProps> = ({
       <GitStatus gitUrl={project.gitUrl} git={missing ? null : health?.git} />
       <ProjectCommands project={project} missing={missing} />
       <CardAction
-        title={missing ? MISSING_HINT : "Открыть в проводнике"}
+        title={missing ? t("missingHint") : t("openFileManager")}
         icon={<FolderOpen size={15} strokeWidth={1.9} />}
         disabled={missing}
         onClick={() => void openProjectFolder(project.id)}
       />
       <CardAction
-        title="Редактировать"
+        title={t("editProject")}
         icon={<Pencil size={15} strokeWidth={1.9} />}
         onClick={onEdit}
       />

@@ -1,3 +1,7 @@
+import {
+  useLanguage,
+  useTranslation,
+} from "@renderer/shared/hooks/useTranslation";
 import { FC, useEffect, useMemo, useState } from "react";
 import {
   Alert,
@@ -65,15 +69,17 @@ const platformOptions = [
   { value: "darwin", label: "macOS" },
 ] as const;
 
-const catalogStatusText = {
-  match: "Совпадает с добавленной версией из каталога",
-  modified: "Изменён относительно версии из каталога",
-  unavailable: "Не удалось проверить файл скрипта",
-  unknown: "Исходный отпечаток не сохранился",
-  checking: "Проверяем содержимое",
-} as const;
-
 export const Scripts: FC = () => {
+  const t = useTranslation();
+  const language = useLanguage();
+  const catalogStatusText = {
+    match: t("scMatch"),
+    modified: t("scModified"),
+    unavailable: t("scUnavailable"),
+    unknown: t("scUnknown"),
+    checking: t("scChecking"),
+  } as const;
+
   const platform = useAppStore((state) => state.window.platform);
   const [scripts, setScripts] = useState<Script[]>([]);
   const [catalogStatus, setCatalogStatus] = useState<
@@ -260,7 +266,7 @@ export const Scripts: FC = () => {
     setScripts(result.scripts);
     useUndoStore.getState().add({
       token: result.undoToken,
-      label: trashFile ? "Скрипт будет перемещён в корзину" : "Скрипт удалён",
+      label: trashFile ? t("scTrash") : t("scDeleted"),
     });
   };
 
@@ -322,10 +328,10 @@ export const Scripts: FC = () => {
   const closeEditor = (): void => {
     if (editor && editor.content !== editor.original) {
       modal.confirm({
-        title: "Закрыть редактор?",
-        content: "Несохранённые изменения будут потеряны.",
-        okText: "Закрыть",
-        cancelText: "Отмена",
+        title: t("scCloseEditor"),
+        content: t("scUnsaved"),
+        okText: t("close"),
+        cancelText: t("cancel"),
         onOk: () => setEditor(null),
       });
     } else setEditor(null);
@@ -341,11 +347,11 @@ export const Scripts: FC = () => {
         : editor.content;
       if (editor.isNew) {
         const name = editor.script.name.trim();
-        if (!name) throw new Error("Введите название скрипта");
+        if (!name) throw new Error(t("scNameRequired"));
         const safeName = name
           .replace(/[\\/:*?"<>|]/g, "_")
           .replace(/[. ]+$/, "");
-        if (!safeName) throw new Error("Введите корректное название скрипта");
+        if (!safeName) throw new Error(t("scNameValid"));
         const separator = editor.defaultDirectory.includes("\\") ? "\\" : "/";
         const path =
           editor.script.path ||
@@ -389,17 +395,14 @@ export const Scripts: FC = () => {
   return (
     <div className="scripts-page">
       {context}
-      <PageHeader
-        title="Скрипты"
-        description="Запуск отдельных файлов скриптов"
-      />
+      <PageHeader title={t("scripts")} description={t("scDescription")} />
       <Segmented
-        aria-label="Раздел скриптов"
+        aria-label={t("scSection")}
         value={section}
         onChange={(value) => setSection(value as "scripts" | "chains")}
         options={[
-          { label: "Скрипты", value: "scripts" },
-          { label: "Цепочки", value: "chains" },
+          { label: t("scripts"), value: "scripts" },
+          { label: t("scChains"), value: "chains" },
         ]}
       />
       <div hidden={section !== "chains"}>
@@ -416,17 +419,17 @@ export const Scripts: FC = () => {
         <div className="scripts-page__toolbar">
           <Input.Search
             allowClear
-            placeholder="Поиск скриптов"
-            aria-label="Поиск скриптов"
+            placeholder={t("scSearch")}
+            aria-label={t("scSearch")}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
           <Select
-            aria-label="Тип скрипта"
+            aria-label={t("scType")}
             value={extension}
             onChange={setExtension}
             options={[
-              { value: "all", label: "Все типы" },
+              { value: "all", label: t("scAllTypes") },
               ...["bat", "cmd", "ps1", "sh"].map((value) => ({
                 value,
                 label: value.toUpperCase(),
@@ -434,12 +437,12 @@ export const Scripts: FC = () => {
             ]}
           />
           <Select
-            aria-label="Сортировка"
+            aria-label={t("filterSort")}
             value={sort}
             onChange={setSort}
             options={[
-              { value: "recent", label: "Недавно запущенные" },
-              { value: "name", label: "По названию" },
+              { value: "recent", label: t("scRecentlyRun") },
+              { value: "name", label: t("filterName") },
             ]}
           />
         </div>
@@ -448,20 +451,20 @@ export const Scripts: FC = () => {
             icon={<FileCode2 size={15} />}
             onClick={() => void createScript()}
           >
-            Создать скрипт
+            {t("scCreate")}
           </Button>
           <Button
             icon={<Store size={15} />}
             onClick={() => setCatalogOpen(true)}
           >
-            Каталог скриптов
+            {t("catTitle")}
           </Button>
           <Button
             type="primary"
             icon={<Plus size={15} />}
             onClick={() => edit("new")}
           >
-            Добавить скрипт
+            {t("scAdd")}
           </Button>
         </div>
         {error && (
@@ -475,10 +478,7 @@ export const Scripts: FC = () => {
         )}
         {!scripts.length ? (
           <div className="glass scripts-page__empty">
-            <EmptyState
-              title="Скриптов пока нет"
-              description="Добавьте существующий файл BAT, CMD, PowerShell или shell-скрипт."
-            />
+            <EmptyState title={t("scEmpty")} description={t("scEmptyHelp")} />
           </div>
         ) : (
           <div className="scripts-page__grid">
@@ -489,7 +489,7 @@ export const Scripts: FC = () => {
                 actions={
                   <>
                     <CardAction
-                      title="Запустить"
+                      title={t("run")}
                       icon={<Play size={15} />}
                       variant="primary"
                       onClick={() =>
@@ -497,13 +497,13 @@ export const Scripts: FC = () => {
                       }
                     />
                     <CardAction
-                      title="Копировать содержимое"
+                      title={t("scCopy")}
                       icon={<Copy size={15} />}
                       onClick={() =>
                         void act(async () => {
                           await window.api.scripts.copyContent(script.id);
                           showSuccess("script_copied", {
-                            message: "Скрипт скопирован",
+                            message: t("scCopied"),
                             duration: 2,
                           });
                         })
@@ -513,35 +513,34 @@ export const Scripts: FC = () => {
                       catalogStatus[script.id] === "modified" ||
                       catalogStatus[script.id] === "unknown") && (
                       <CardAction
-                        title="Предложить в каталог"
+                        title={t("scPropose")}
                         icon={<Store size={15} />}
                         onClick={() => setProposal(script)}
                       />
                     )}
                     <CardAction
-                      title="Редактировать содержимое"
+                      title={t("scEditContent")}
                       icon={<FileCode2 size={15} />}
                       onClick={() => void openEditor(script)}
                     />
                     <CardAction
-                      title="Редактировать свойства"
+                      title={t("scEditProperties")}
                       icon={<Pencil size={15} />}
                       onClick={() => edit(script)}
                     />
                     <CardAction
-                      title="Удалить"
+                      title={t("delete")}
                       icon={<Trash2 size={15} />}
                       variant="danger"
                       onClick={() => {
                         const confirmation = modal.confirm({
-                          title: `Удалить «${script.name}»?`,
+                          title: `${t("delete")} «${script.name}»?`,
                           width: 520,
-                          content:
-                            "Удалить только запись или также переместить файл в корзину?",
+                          content: t("scDeleteQuestion"),
                           footer: (
                             <div className="scripts-page__delete-actions">
                               <Button onClick={() => confirmation.destroy()}>
-                                Отмена
+                                {t("cancel")}
                               </Button>
                               <Button
                                 danger
@@ -550,7 +549,7 @@ export const Scripts: FC = () => {
                                   void act(() => removeScript(script.id));
                                 }}
                               >
-                                Только запись
+                                {t("scEntryOnly")}
                               </Button>
                               <Button
                                 danger
@@ -560,7 +559,7 @@ export const Scripts: FC = () => {
                                   void act(() => removeScript(script.id, true));
                                 }}
                               >
-                                Удалить запись и файл
+                                {t("scDeleteBoth")}
                               </Button>
                             </div>
                           ),
@@ -585,19 +584,20 @@ export const Scripts: FC = () => {
                       <span
                         className={`scripts-page__catalog-mark scripts-page__catalog-mark--${catalogStatus[script.id] ?? "checking"}`}
                       >
-                        <Store size={14} aria-label="Из каталога" />
+                        <Store size={14} aria-label={t("scFromCatalog")} />
                       </span>
                     </Tooltip>
                   )}
                   {runningScripts.includes(script.id) && (
                     <span className="scripts-page__running">
-                      <span /> Выполняется
+                      <span /> {t("chainRunning")}
                     </span>
                   )}
                 </div>
                 <div className="scripts-page__badges">
                   <span className="scripts-page__type">
-                    {script.path.split(".").pop()?.toUpperCase() || "СКРИПТ"}
+                    {script.path.split(".").pop()?.toUpperCase() ||
+                      t("scScript")}
                   </span>
                   {catalogPlatforms(script)?.length ? (
                     catalogPlatforms(script)?.map((value) => (
@@ -606,7 +606,7 @@ export const Scripts: FC = () => {
                         className="scripts-page__type scripts-page__type--platform"
                         title={
                           script.platforms === undefined
-                            ? "По текущей записи каталога"
+                            ? t("scCurrentCatalog")
                             : undefined
                         }
                       >
@@ -619,7 +619,7 @@ export const Scripts: FC = () => {
                     ))
                   ) : (
                     <span className="scripts-page__type scripts-page__type--platform">
-                      Система не указана
+                      {t("scSystemUnset")}
                     </span>
                   )}
                 </div>
@@ -630,7 +630,7 @@ export const Scripts: FC = () => {
                   <button
                     type="button"
                     className="scripts-page__path-row scripts-page__path-row--link"
-                    title={`Открыть папку файла: ${script.path}`}
+                    title={`${t("scOpenParent")}: ${script.path}`}
                     onClick={() =>
                       void act(() => window.api.scripts.openFolder(script.id))
                     }
@@ -640,7 +640,7 @@ export const Scripts: FC = () => {
                   </button>
                   <div
                     className="scripts-page__path-row"
-                    title={`Рабочая папка: ${script.workingDirectory}`}
+                    title={`${t("scWorkingDir")}: ${script.workingDirectory}`}
                   >
                     <FolderOpen size={14} />
                     <span>{script.workingDirectory}</span>
@@ -651,8 +651,8 @@ export const Scripts: FC = () => {
                   className="scripts-page__last-run"
                 >
                   {script.lastRunAt
-                    ? `Запущен: ${new Date(script.lastRunAt).toLocaleString("ru-RU")}`
-                    : "Ещё не запускался"}
+                    ? `${t("scLastRun")}: ${new Date(script.lastRunAt).toLocaleString(language === "ru" ? "ru-RU" : "en-US")}`
+                    : t("scNever")}
                 </Typography.Text>
               </CardShell>
             ))}
@@ -660,8 +660,8 @@ export const Scripts: FC = () => {
         )}
         {scripts.length > 0 && filteredScripts.length === 0 && (
           <EmptyState
-            title="Ничего не найдено"
-            description="Попробуйте изменить поиск или фильтр."
+            title={t("nothingFound")}
+            description={t("scSearchHint")}
           />
         )}
       </div>
@@ -709,26 +709,26 @@ export const Scripts: FC = () => {
         />
       )}
       <Modal
-        title={editor?.isNew ? "Создать скрипт" : "Редактировать содержимое"}
+        title={editor?.isNew ? t("scCreate") : t("scEditContent")}
         open={editor !== null}
         onCancel={closeEditor}
         onOk={() => void saveEditor()}
-        okText="Сохранить"
-        cancelText="Отмена"
+        okText={t("save")}
+        cancelText={t("cancel")}
         confirmLoading={busy}
         footer={
           editor?.isNew ? (
             <>
-              <Button onClick={closeEditor}>Отмена</Button>
+              <Button onClick={closeEditor}>{t("cancel")}</Button>
               <Button loading={busy} onClick={() => void saveEditor()}>
-                Сохранить
+                {t("save")}
               </Button>
               <Button
                 type="primary"
                 loading={busy}
                 onClick={() => void saveEditor(true)}
               >
-                Сохранить и запустить
+                {t("scSaveRun")}
               </Button>
             </>
           ) : undefined
@@ -749,7 +749,7 @@ export const Scripts: FC = () => {
           <>
             {editor.isNew && (
               <Form layout="vertical">
-                <Form.Item label="Название" required>
+                <Form.Item label={t("name")} required>
                   <Input
                     value={editor.script.name}
                     onChange={(event) =>
@@ -760,7 +760,7 @@ export const Scripts: FC = () => {
                     }
                   />
                 </Form.Item>
-                <Form.Item label="Описание">
+                <Form.Item label={t("description")}>
                   <Input.TextArea
                     value={editor.script.description || ""}
                     autoSize={{ minRows: 1, maxRows: 3 }}
@@ -775,7 +775,7 @@ export const Scripts: FC = () => {
                     }
                   />
                 </Form.Item>
-                <Form.Item label="Тип скрипта">
+                <Form.Item label={t("scType")}>
                   <Select
                     value={editor.scriptType}
                     options={(platform === "win32"
@@ -801,13 +801,10 @@ export const Scripts: FC = () => {
                     }
                   />
                 </Form.Item>
-                <Form.Item
-                  label="Операционные системы"
-                  extra="Укажите системы, для которых предназначен скрипт."
-                >
+                <Form.Item label={t("scSystems")} extra={t("scSystemsHint")}>
                   <Select
                     mode="multiple"
-                    placeholder="Не указаны"
+                    placeholder={t("scUnspecified")}
                     value={editor.script.platforms ?? []}
                     options={platformOptions.map((item) => ({ ...item }))}
                     onChange={(platforms) =>
@@ -819,13 +816,13 @@ export const Scripts: FC = () => {
                   />
                 </Form.Item>
                 <Form.Item
-                  label="Файл"
-                  extra={`Необязательно. По умолчанию: ${editor.defaultDirectory}`}
+                  label={t("scFile")}
+                  extra={`${t("scOptionalDefault")}: ${editor.defaultDirectory}`}
                 >
                   <Space.Compact block>
                     <Input
                       value={editor.script.path}
-                      placeholder="Путь по умолчанию"
+                      placeholder={t("scDefaultPath")}
                       onChange={(event) => {
                         const path = event.target.value;
                         const type = path
@@ -872,11 +869,11 @@ export const Scripts: FC = () => {
                           );
                       }}
                     >
-                      Обзор
+                      {t("browse")}
                     </Button>
                   </Space.Compact>
                 </Form.Item>
-                <Form.Item label="Рабочая папка">
+                <Form.Item label={t("scWorkingDir")}>
                   <Space.Compact block>
                     <Input
                       value={editor.script.workingDirectory}
@@ -909,11 +906,11 @@ export const Scripts: FC = () => {
                           );
                       }}
                     >
-                      Обзор
+                      {t("browse")}
                     </Button>
                   </Space.Compact>
                 </Form.Item>
-                <Form.Item label="Параметры">
+                <Form.Item label={t("scParameters")}>
                   <ScriptParameters
                     value={editor.script.parameters}
                     onChange={(parameters) =>
@@ -924,7 +921,7 @@ export const Scripts: FC = () => {
                     }
                   />
                 </Form.Item>
-                <Form.Item label="Закрывать после выполнения">
+                <Form.Item label={t("scCloseAfter")}>
                   <Switch
                     checked={editor.script.closeAfterRun ?? false}
                     onChange={(closeAfterRun) =>
@@ -942,7 +939,7 @@ export const Scripts: FC = () => {
               ellipsis={{ tooltip: editor.script.path }}
             >
               {editor.isNew
-                ? `Содержимое (${editor.scriptType.toUpperCase()})`
+                ? `${t("scContents")} (${editor.scriptType.toUpperCase()})`
                 : `${editor.script.path} · ${editor.scriptType.toUpperCase()}`}
             </Typography.Paragraph>
             <ScriptEditor
@@ -958,26 +955,26 @@ export const Scripts: FC = () => {
         )}
       </Modal>
       <Modal
-        title={editing === "new" ? "Добавить скрипт" : "Редактировать скрипт"}
+        title={editing === "new" ? t("scAdd") : t("scEdit")}
         open={editing !== null}
         onCancel={() => setEditing(null)}
         onOk={() => void save()}
-        okText="Сохранить"
-        cancelText="Отмена"
+        okText={t("save")}
+        cancelText={t("cancel")}
         confirmLoading={busy}
         footer={
           editing === "new" ? (
             <>
-              <Button onClick={() => setEditing(null)}>Отмена</Button>
+              <Button onClick={() => setEditing(null)}>{t("cancel")}</Button>
               <Button loading={busy} onClick={() => void save()}>
-                Сохранить
+                {t("save")}
               </Button>
               <Button
                 type="primary"
                 loading={busy}
                 onClick={() => void save(true)}
               >
-                Сохранить и запустить
+                {t("scSaveRun")}
               </Button>
             </>
           ) : undefined
@@ -997,9 +994,9 @@ export const Scripts: FC = () => {
             <Typography.Paragraph type="secondary">
               {editing.catalogSourceSha256 ? (
                 <>
-                  Каталог: {editing.catalogId}
+                  {t("scCatalog")}: {editing.catalogId}
                   <br />
-                  SHA-256 исходной версии:{" "}
+                  {t("scSourceHash")}:{" "}
                   <Typography.Text
                     className="scripts-page__fingerprint"
                     title={editing.catalogSourceSha256}
@@ -1009,11 +1006,11 @@ export const Scripts: FC = () => {
                   </Typography.Text>
                 </>
               ) : (
-                "Для этой записи отпечаток исходной версии не сохранился."
+                t("scNoHash")
               )}
             </Typography.Paragraph>
           )}
-          <Form.Item label="Файл" required>
+          <Form.Item label={t("scFile")} required>
             <Space.Compact block>
               <Form.Item
                 name="path"
@@ -1022,51 +1019,51 @@ export const Scripts: FC = () => {
                   {
                     required: true,
                     whitespace: true,
-                    message: "Укажите путь к файлу",
+                    message: t("scFileRequired"),
                   },
                 ]}
               >
-                <Input placeholder="Путь к файлу" />
+                <Input placeholder={t("scFilePath")} />
               </Form.Item>
-              <Button onClick={() => void chooseFile()}>Обзор</Button>
+              <Button onClick={() => void chooseFile()}>{t("browse")}</Button>
             </Space.Compact>
           </Form.Item>
           <Form.Item
             name="name"
-            label="Название"
+            label={t("name")}
             rules={[
-              { required: true, whitespace: true, message: "Введите название" },
+              { required: true, whitespace: true, message: t("nameRequired") },
             ]}
           >
             <Input />
           </Form.Item>
-          <Form.Item name="description" label="Описание">
+          <Form.Item name="description" label={t("description")}>
             <Input.TextArea autoSize={{ minRows: 1, maxRows: 3 }} />
           </Form.Item>
           <Form.Item
             name="platforms"
-            label="Операционные системы"
-            extra="Укажите системы, для которых предназначен скрипт."
+            label={t("scSystems")}
+            extra={t("scSystemsHint")}
           >
             <Select
               mode="multiple"
-              placeholder="Не указаны"
+              placeholder={t("scUnspecified")}
               options={platformOptions.map((item) => ({ ...item }))}
             />
           </Form.Item>
-          <Form.Item name="parameters" label="Параметры">
+          <Form.Item name="parameters" label={t("scParameters")}>
             <ScriptParameters />
           </Form.Item>
           <Form.Item
             name="closeAfterRun"
-            label="Закрывать после выполнения"
+            label={t("scCloseAfter")}
             valuePropName="checked"
           >
             <Switch />
           </Form.Item>
           <Form.Item
-            label="Рабочая папка"
-            extra="Относительные пути в скрипте отсчитываются от этой папки."
+            label={t("scWorkingDir")}
+            extra={t("scRelativePaths")}
             required
           >
             <Space.Compact block>
@@ -1077,7 +1074,7 @@ export const Scripts: FC = () => {
                   {
                     required: true,
                     whitespace: true,
-                    message: "Укажите рабочую папку",
+                    message: t("scDirRequired"),
                   },
                 ]}
               >
@@ -1093,14 +1090,12 @@ export const Scripts: FC = () => {
                     .catch((e: unknown) => setError(getIpcErrorMessage(e)));
                 }}
               >
-                Обзор
+                {t("browse")}
               </Button>
             </Space.Compact>
           </Form.Item>
           <Typography.Text type="secondary">
-            {platform === "win32"
-              ? "BAT и CMD запускаются в CMD, PS1 — в PowerShell, SH — в Bash (он должен быть доступен в PATH)."
-              : "В macOS и Linux поддерживаются SH."}
+            {platform === "win32" ? t("scWindowsHelp") : t("scUnixHelp")}
           </Typography.Text>
         </Form>
       </Modal>

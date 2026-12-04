@@ -18,6 +18,56 @@ import {
   showMainWindow,
 } from "./window";
 import { showPalette } from "./palette";
+import { resolveLanguage } from "../shared/utils/language";
+
+const trayMessages = {
+  ru: {
+    open: "Открыть Hangar",
+    search: "Найти проект…",
+    favorites: "Избранное",
+    empty: "Пусто",
+    recent: "Недавние",
+    quit: "Выход",
+    update: "Обновить до",
+    restart: "и перезапустить",
+    failed: "Не удалось открыть",
+    ready: "готов к установке",
+    newVersion: "Вышла версия",
+    download: "Скачать её можно в настройках",
+    installHint:
+      "Перезапустите приложение из меню трея или настроек. Иначе обновление установится при выходе",
+    trayTitle: "Hangar работает в трее",
+    trayHint: "Откройте его значком в трее",
+    trayShortcut: "или сочетанием",
+  },
+  en: {
+    open: "Open Hangar",
+    search: "Find a project…",
+    favorites: "Favorites",
+    empty: "Empty",
+    recent: "Recent",
+    quit: "Quit",
+    update: "Update to",
+    restart: "and restart",
+    failed: "Could not open",
+    ready: "is ready to install",
+    newVersion: "New version",
+    download: "Download it in settings",
+    installHint:
+      "Restart from the tray menu or settings. Otherwise the update will be installed on exit",
+    trayTitle: "Hangar is running in the tray",
+    trayHint: "Open it from the tray icon",
+    trayShortcut: "or use",
+  },
+} as const;
+const messages = ():
+  (typeof trayMessages)["ru"] | (typeof trayMessages)["en"] =>
+  trayMessages[
+    resolveLanguage(
+      SettingsStorage.get().appearance.language,
+      app.getPreferredSystemLanguages(),
+    )
+  ];
 
 const MAX_FAVORITES = 10;
 const MAX_RECENT = 5;
@@ -43,7 +93,7 @@ const openProject = async (project: Project): Promise<void> => {
     void StatusService.refreshProject(project.id);
   } catch (error) {
     new Notification({
-      title: `Не удалось открыть «${project.name}»`,
+      title: `${messages().failed} «${project.name}»`,
       body: error instanceof Error ? error.message : String(error),
     }).show();
   }
@@ -55,6 +105,7 @@ const projectItem = (project: Project): MenuItemConstructorOptions => ({
 });
 
 const buildMenu = (): Menu => {
+  const text = messages();
   const projects = ProjectsStorage.getAll();
 
   const favorites = projects
@@ -70,17 +121,17 @@ const buildMenu = (): Menu => {
   const hotkey = getRegisteredHotkey();
 
   const template: MenuItemConstructorOptions[] = [
-    { label: "Открыть Hangar", click: showMainWindow },
+    { label: text.open, click: showMainWindow },
     {
-      label: "Найти проект…",
+      label: text.search,
       click: showPalette,
       ...(hotkey ? { accelerator: hotkey, registerAccelerator: false } : {}),
     },
     { type: "separator" },
-    { label: "Избранное", enabled: false },
+    { label: text.favorites, enabled: false },
     ...(favorites.length
       ? favorites.map(projectItem)
-      : [{ label: "Пусто", enabled: false }]),
+      : [{ label: text.empty, enabled: false }]),
   ];
 
   const update = UpdateService.getStatus();
@@ -88,7 +139,7 @@ const buildMenu = (): Menu => {
     template.push(
       { type: "separator" },
       {
-        label: `Обновить до ${update.version} и перезапустить`,
+        label: `${text.update} ${update.version} ${text.restart}`,
         click: () => UpdateService.install(),
       },
     );
@@ -97,7 +148,7 @@ const buildMenu = (): Menu => {
   if (recent.length) {
     template.push(
       { type: "separator" },
-      { label: "Недавние", enabled: false },
+      { label: text.recent, enabled: false },
       ...recent.map(projectItem),
     );
   }
@@ -105,7 +156,7 @@ const buildMenu = (): Menu => {
   template.push(
     { type: "separator" },
     {
-      label: "Выход",
+      label: text.quit,
       click: () => {
         setQuitting();
         app.quit();
@@ -152,6 +203,7 @@ const openSettings = (): void => {
  * Если окно открыто, о версии сообщит сам интерфейс
  */
 export function notifyAboutUpdate(status: UpdateStatus): void {
+  const text = messages();
   const waitsForUser =
     status.state === "ready" ||
     (status.state === "available" &&
@@ -170,12 +222,12 @@ export function notifyAboutUpdate(status: UpdateStatus): void {
   const notification = new Notification(
     status.state === "ready"
       ? {
-          title: `Hangar ${status.version} готов к установке`,
-          body: "Перезапустите приложение из меню трея или настроек. Иначе обновление установится при выходе",
+          title: `Hangar ${status.version} ${text.ready}`,
+          body: text.installHint,
         }
       : {
-          title: `Вышла версия Hangar ${status.version}`,
-          body: "Скачать её можно в настройках",
+          title: `${text.newVersion} Hangar ${status.version}`,
+          body: text.download,
         },
   );
   notification.on("click", openSettings);
@@ -191,17 +243,18 @@ export function showTrayHintOnce(): void {
   uiState.set("trayHintShown", true);
 
   const hotkey = getRegisteredHotkey();
+  const text = messages();
   const content = hotkey
-    ? `Откройте его значком в трее или сочетанием ${hotkey.replace("CommandOrControl", "Ctrl")}`
-    : "Откройте его значком в трее";
+    ? `${text.trayHint} ${text.trayShortcut} ${hotkey.replace("CommandOrControl", "Ctrl")}`
+    : text.trayHint;
 
   if (process.platform === "win32") {
     tray.displayBalloon({
-      title: "Hangar работает в трее",
+      title: text.trayTitle,
       content,
       iconType: "info",
     });
   } else {
-    new Notification({ title: "Hangar работает в трее", body: content }).show();
+    new Notification({ title: text.trayTitle, body: content }).show();
   }
 }

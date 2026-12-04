@@ -1,10 +1,11 @@
+import { useLanguage, useTranslation } from "./useTranslation";
 import { useAppStore } from "@renderer/store/app.store";
 import { useUiStore } from "@renderer/store/ui.store";
 import { useUndoStore } from "@renderer/store/undo.store";
 import { useAppNotification } from "./useAppNotification";
 import { projectsApi } from "../api/projects.api";
 import { getIpcErrorMessage } from "../utils/ipcError";
-import { pluralize } from "../utils/pluralize";
+import { formatCount } from "@renderer/shared/i18n/counts";
 import { Folder, Project } from "@schemas/store.schema";
 import type {
   ImportItem,
@@ -34,6 +35,8 @@ type UseProjectType = {
 export const useProjects = (options?: {
   silentSuccess?: boolean;
 }): UseProjectType => {
+  const t = useTranslation();
+  const language = useLanguage();
   const projects = useAppStore((s) => s.projects);
   const addLocal = useAppStore((s) => s.addProject);
   const updateLocal = useAppStore((s) => s.updateProject);
@@ -50,12 +53,12 @@ export const useProjects = (options?: {
       addLocal(newProject);
 
       showSuccess("project_add", {
-        message: "Проект добавлен",
+        message: t("notifyProjectAdded"),
         description: newProject.name,
       });
     } catch (e) {
       showError("project_add", {
-        message: "Ошибка добавления проекта",
+        message: t("notifyProjectAddError"),
         description: getIpcErrorMessage(e),
       });
       throw e;
@@ -71,11 +74,11 @@ export const useProjects = (options?: {
       useAppStore.getState().addProjects(created);
 
       showSuccess("project_import", {
-        message: `Добавлено ${created.length} ${pluralize(created.length, ["проект", "проекта", "проектов"])}`,
+        message: `${t("notifyAdded")} ${formatCount("project", created.length, language)}`,
       });
     } catch (e) {
       showError("project_import", {
-        message: "Ошибка импорта проектов",
+        message: t("notifyImportError"),
         description: getIpcErrorMessage(e),
       });
       throw e;
@@ -95,13 +98,13 @@ export const useProjects = (options?: {
       updateLocal(id, updatedProject);
 
       showSuccess("project_update", {
-        message: "Проект обновлён",
+        message: t("notifyProjectUpdated"),
       });
     } catch (e) {
       useAppStore.setState({ projects: prev });
 
       showError("project_update", {
-        message: "Ошибка обновления",
+        message: t("notifyUpdateError"),
         description: getIpcErrorMessage(e),
       });
 
@@ -124,7 +127,9 @@ export const useProjects = (options?: {
       await projectsApi.update(id, { folderId: folder?.id });
 
       showSuccess("project_move", {
-        message: folder ? `Перемещено в «${folder.name}»` : "Убрано из папки",
+        message: folder
+          ? `${t("notifyMoved")} «${folder.name}»`
+          : t("notifyUnfiled"),
         description: project.name,
         duration: 2,
       });
@@ -132,7 +137,7 @@ export const useProjects = (options?: {
       updateLocal(id, { folderId: project.folderId });
 
       showError("project_move", {
-        message: "Не удалось переместить проект",
+        message: t("notifyProjectMoveError"),
         description: getIpcErrorMessage(e),
       });
     }
@@ -152,7 +157,7 @@ export const useProjects = (options?: {
       await projectsApi.update(id, { isFavorite });
 
       showSuccess("project_favorite", {
-        message: isFavorite ? "Добавлено в избранное" : "Удалено из избранного",
+        message: isFavorite ? t("notifyFavorited") : t("notifyUnfavorited"),
         description: project.name,
         duration: 2,
       });
@@ -160,7 +165,7 @@ export const useProjects = (options?: {
       updateLocal(id, { isFavorite: project.isFavorite });
 
       showError("project_favorite", {
-        message: "Не удалось изменить избранное",
+        message: t("notifyFavoriteError"),
       });
 
       throw e;
@@ -174,12 +179,12 @@ export const useProjects = (options?: {
 
     try {
       const token = await projectsApi.remove(id);
-      useUndoStore.getState().add({ token, label: "Проект удалён" });
+      useUndoStore.getState().add({ token, label: t("notifyProjectDeleted") });
     } catch (e) {
       useAppStore.setState({ projects: prev });
 
       showError("project_remove", {
-        message: "Ошибка удаления",
+        message: t("notifyDeleteError"),
       });
 
       throw e;
@@ -191,13 +196,13 @@ export const useProjects = (options?: {
       await projectsApi.openFolder(id);
       if (!options?.silentSuccess)
         showSuccess("project_open_folder", {
-          message: "Папка проекта открыта",
+          message: t("notifyProjectFolderOpened"),
           description: findProject(id)?.name,
           duration: 2,
         });
     } catch (e) {
       showError("project_open_folder", {
-        message: "Не удалось открыть папку проекта",
+        message: t("notifyProjectFolderError"),
         description: getIpcErrorMessage(e),
       });
     }
@@ -210,13 +215,13 @@ export const useProjects = (options?: {
       updateLocal(id, updated);
       if (!options?.silentSuccess)
         showSuccess("project_open_ide", {
-          message: "Проект открыт в IDE",
+          message: t("notifyProjectOpened"),
           description: updated.name,
           duration: 2,
         });
     } catch (e) {
       showError("project_open_ide", {
-        message: "Не удалось открыть проект в IDE",
+        message: t("notifyProjectOpenError"),
         description: getIpcErrorMessage(e),
       });
     }
@@ -227,7 +232,7 @@ export const useProjects = (options?: {
       await projectsApi.openTerminal(id);
     } catch (e) {
       showError("project_open_terminal", {
-        message: "Не удалось открыть терминал",
+        message: t("notifyTerminalError"),
         description: getIpcErrorMessage(e),
       });
     }

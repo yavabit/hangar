@@ -18,9 +18,11 @@ import { PathAliasesManager } from "./PathAliasesManager/PathAliasesManager";
 import { validatePathAliases } from "./PathAliasesManager/validatePathAliases";
 import { HotkeyInput } from "./HotkeyInput/HotkeyInput";
 import { useSettings } from "@renderer/shared/hooks/useSettings";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 
 export const SettingsForm: FC = () => {
   const { settings, updateSettings } = useSettings();
+  const t = useTranslation();
 
   const [form] = Form.useForm<AppSettings>();
   const openAtLogin = Form.useWatch(["startup", "openAtLogin"], form);
@@ -37,8 +39,8 @@ export const SettingsForm: FC = () => {
   );
 
   useEffect(() => {
-    form.setFieldsValue(settings);
-  }, [form, settings]);
+    if (!formEdited) form.setFieldsValue(settings);
+  }, [form, settings, formEdited]);
 
   const resetForm = (): void => {
     form.setFieldsValue(settings);
@@ -60,7 +62,10 @@ export const SettingsForm: FC = () => {
     const saved = await updateSettings({
       ...settings,
       common: values.common,
-      appearance: values.appearance,
+      appearance: {
+        ...values.appearance,
+        language: settings.appearance.language,
+      },
       statusRefresh: values.statusRefresh,
       startup: values.startup,
     });
@@ -79,11 +84,11 @@ export const SettingsForm: FC = () => {
     }
 
     const instance = modal.confirm({
-      title: "Сохранить изменения в настройках?",
+      title: t("sfConfirm"),
       icon: (
         <TriangleAlert size={22} color="#f5a524" style={{ marginRight: 10 }} />
       ),
-      content: "Вы изменили настройки, но не сохранили их.",
+      content: t("sfUnsaved"),
       closable: true,
       onCancel: () => blocker.reset(),
       footer: () => (
@@ -96,7 +101,7 @@ export const SettingsForm: FC = () => {
               blocker.reset();
             }}
           >
-            Остаться
+            {t("sfStay")}
           </Button>
           <Button
             danger
@@ -105,7 +110,7 @@ export const SettingsForm: FC = () => {
               blocker.proceed();
             }}
           >
-            Не сохранять
+            {t("sfDiscard")}
           </Button>
           <Button
             type="primary"
@@ -118,7 +123,7 @@ export const SettingsForm: FC = () => {
               }
             }}
           >
-            Сохранить
+            {t("save")}
           </Button>
         </Space>
       ),
@@ -137,13 +142,18 @@ export const SettingsForm: FC = () => {
         onFinish={() => void save()}
         onValuesChange={() => setFormEdited(true)}
       >
-        <Divider titlePlacement="start">Основные настройки</Divider>
+        <Divider titlePlacement="start">{t("sfGeneral")}</Divider>
 
         <Form.Item
           name={["common", "pathAliases"]}
-          label="Алиасы путей"
-          tooltip="Сокращения для часто используемых папок. Проекты внутри них хранят путь через алиас: если папка переедет, достаточно поменять путь здесь"
-          rules={[{ validator: validatePathAliases }]}
+          label={t("sfAliases")}
+          tooltip={t("sfAliasesHelp")}
+          rules={[
+            {
+              validator: (rule, aliases) =>
+                validatePathAliases(t, rule, aliases),
+            },
+          ]}
           validateTrigger={submitAttempted ? "onChange" : []}
         >
           <PathAliasesManager />
@@ -151,9 +161,9 @@ export const SettingsForm: FC = () => {
 
         <Form.Item
           name={["common", "defaultIDE"]}
-          label="IDE по умолчанию"
-          tooltip="Какую IDE использовать для открытия проектов"
-          rules={[{ required: true, message: "Выберите IDE" }]}
+          label={t("sfIde")}
+          tooltip={t("sfIdeHelp")}
+          rules={[{ required: true, message: t("sfChooseIde") }]}
         >
           <Select
             options={[
@@ -190,9 +200,9 @@ export const SettingsForm: FC = () => {
 
         <Form.Item
           name={["common", "defaultConsole"]}
-          label="Консоль по умолчанию"
-          tooltip="В какой консоли запускать скрипты и открывать проекты"
-          rules={[{ required: true, message: "Выберите консоль" }]}
+          label={t("sfConsole")}
+          tooltip={t("sfConsoleHelp")}
+          rules={[{ required: true, message: t("sfChooseConsole") }]}
         >
           <Select
             options={[
@@ -218,99 +228,103 @@ export const SettingsForm: FC = () => {
 
         <Form.Item
           name={["common", "taskTrackerUrl"]}
-          label="Таск-трекер"
-          tooltip="Адрес трекера по умолчанию. В проекте останется дописать номер задачи или путь к доске. У папки можно задать свой адрес — он заменит этот для её проектов"
-          extra="Например: https://redmine.company.com/issues"
+          label={t("sfTracker")}
+          tooltip={t("sfTrackerHelp")}
+          extra={t("sfExample")}
           rules={[
             {
               type: "url",
-              message:
-                "Введите адрес, например https://redmine.company.com/issues",
+              message: t("sfValidUrl"),
             },
           ]}
         >
           <Input placeholder="https://redmine.example.com/issues" />
         </Form.Item>
 
-        <Divider titlePlacement="start">Быстрый доступ</Divider>
+        <Divider titlePlacement="start">{t("sfQuick")}</Divider>
 
         <Form.Item
           name={["appearance", "alwaysOnTop"]}
-          label="Поверх других окон"
+          label={t("sfTop")}
           valuePropName="checked"
         >
-          <Switch checkedChildren="Вкл" unCheckedChildren="Выкл" />
+          <Switch checkedChildren={t("sfOn")} unCheckedChildren={t("sfOff")} />
         </Form.Item>
 
         <Form.Item
           name={["common", "globalHotkey"]}
-          label="Глобальное сочетание клавиш"
-          tooltip="Работает из любого приложения: показывает лаунчер и открывает поиск проекта. Внутри окна поиск всегда открывается по Ctrl+K"
-          extra="Нажмите на поле и затем нужное сочетание. Нужна хотя бы одна из клавиш Ctrl, Alt или ⌘"
+          label={t("sfHotkey")}
+          tooltip={t("sfHotkeyHelp")}
+          extra={t("sfHotkeyHint")}
         >
           <HotkeyInput />
         </Form.Item>
 
         <Form.Item
           name={["common", "minimizeToTray"]}
-          label="Сворачивать в трей при закрытии"
-          tooltip="Крестик прячет окно, приложение остаётся в трее и вызывается сочетанием клавиш. Выйти можно через меню трея"
+          label={t("sfTray")}
+          tooltip={t("sfTrayHelp")}
           valuePropName="checked"
         >
-          <Switch checkedChildren="Вкл" unCheckedChildren="Выкл" />
+          <Switch checkedChildren={t("sfOn")} unCheckedChildren={t("sfOff")} />
         </Form.Item>
 
-        <Divider titlePlacement="start">Запуск</Divider>
+        <Divider titlePlacement="start">{t("sfStartup")}</Divider>
 
         <Form.Item
           name={["startup", "openAtLogin"]}
-          label="Запускать вместе с системой"
-          tooltip="Hangar откроется при входе в Windows, macOS или Linux, и глобальное сочетание клавиш будет работать сразу"
+          label={t("sfAutostart")}
+          tooltip={t("sfAutostartHelp")}
           valuePropName="checked"
         >
-          <Switch checkedChildren="Вкл" unCheckedChildren="Выкл" />
+          <Switch checkedChildren={t("sfOn")} unCheckedChildren={t("sfOff")} />
         </Form.Item>
 
         <Form.Item
           name={["startup", "startHidden"]}
-          label="Сразу сворачивать в трей"
-          tooltip="При автозапуске окно не показывается: Hangar ждёт в трее, пока вы его не вызовете"
+          label={t("sfHidden")}
+          tooltip={t("sfHiddenHelp")}
           valuePropName="checked"
         >
           <Switch
-            checkedChildren="Вкл"
-            unCheckedChildren="Выкл"
+            checkedChildren={t("sfOn")}
+            unCheckedChildren={t("sfOff")}
             disabled={!openAtLogin}
           />
         </Form.Item>
 
-        <Divider titlePlacement="start">Обновление статусов</Divider>
+        <Divider titlePlacement="start">{t("sfStatus")}</Divider>
 
         <Form.Item
           name={["statusRefresh", "onFocus"]}
-          label="При возврате в окно"
-          tooltip="Проверять git и даты изменения, когда вы переключаетесь в лаунчер. Наличие папок проверяется всегда — это быстро"
+          label={t("sfFocus")}
+          tooltip={t("sfFocusHelp")}
           valuePropName="checked"
         >
-          <Switch checkedChildren="Вкл" unCheckedChildren="Выкл" />
+          <Switch checkedChildren={t("sfOn")} unCheckedChildren={t("sfOff")} />
         </Form.Item>
 
         <Form.Item
           name={["statusRefresh", "background"]}
-          label="По таймеру"
-          tooltip="Проверять с заданным интервалом, пока окно открыто. Когда лаунчер свёрнут в трей, проверки не идут"
+          label={t("sfTimer")}
+          tooltip={t("sfTimerHelp")}
           valuePropName="checked"
         >
-          <Switch checkedChildren="Вкл" unCheckedChildren="Выкл" />
+          <Switch checkedChildren={t("sfOn")} unCheckedChildren={t("sfOff")} />
         </Form.Item>
 
         <Form.Item
           name={["statusRefresh", "intervalMinutes"]}
-          label="Интервал"
-          tooltip="Git и даты изменения проверяются не чаще этого интервала. Кнопка обновления на страницах проектов проверяет сразу"
-          rules={[{ required: true, message: "Укажите интервал" }]}
+          label={t("sfInterval")}
+          tooltip={t("sfIntervalHelp")}
+          rules={[{ required: true, message: t("sfIntervalRequired") }]}
         >
-          <InputNumber min={1} max={240} suffix="мин" style={{ width: 160 }} />
+          <InputNumber
+            min={1}
+            max={240}
+            suffix={t("sfMinutes")}
+            style={{ width: 160 }}
+          />
         </Form.Item>
 
         <Form.Item
@@ -323,14 +337,14 @@ export const SettingsForm: FC = () => {
               disabled={!formEdited}
               loading={saving}
             >
-              Сохранить настройки
+              {t("sfSaveSettings")}
             </Button>
             <Button
               htmlType="button"
               onClick={resetForm}
               disabled={!formEdited}
             >
-              Сбросить
+              {t("sfReset")}
             </Button>
           </Space>
         </Form.Item>

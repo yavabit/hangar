@@ -2,6 +2,7 @@ import { FC, useState } from "react";
 import { Tooltip } from "@renderer/shared/components/UI/Tooltip/Tooltip";
 import { Star } from "lucide-react";
 import { motion } from "framer-motion";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 
 import "./FavoriteStar.scss";
 
@@ -19,6 +20,7 @@ export const FavoriteStar: FC<FavoriteStarProps> = ({
   itemId,
   className = "",
 }) => {
+  const t = useTranslation();
   const [isAnimating, setIsAnimating] = useState(false);
 
   const handleClick = (e: React.MouseEvent): void => {
@@ -33,12 +35,10 @@ export const FavoriteStar: FC<FavoriteStarProps> = ({
   };
 
   return (
-    <Tooltip title={isFavorite ? "Убрать из избранного" : "В избранное"}>
+    <Tooltip title={isFavorite ? t("favoriteRemove") : t("favoriteShort")}>
       <motion.button
         type="button"
-        aria-label={
-          isFavorite ? "Убрать из избранного" : "Добавить в избранное"
-        }
+        aria-label={isFavorite ? t("favoriteRemove") : t("favoriteAdd")}
         aria-pressed={isFavorite}
         className={`favorite-star ${isFavorite ? "favorite-star--active" : ""} ${isAnimating ? "favorite-star--animating" : ""} ${className}`}
         onClick={handleClick}

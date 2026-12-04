@@ -16,8 +16,12 @@ import { useAppStore } from "@renderer/store/app.store";
 import { useAppNotification } from "@renderer/shared/hooks/useAppNotification";
 import { projectsApi } from "@renderer/shared/api/projects.api";
 import { getIpcErrorMessage } from "@renderer/shared/utils/ipcError";
-import { pluralize } from "@renderer/shared/utils/pluralize";
+import { formatCount } from "@renderer/shared/i18n/counts";
 import { toAliasPath } from "@common/utils/pathAliases";
+import {
+  useLanguage,
+  useTranslation,
+} from "@renderer/shared/hooks/useTranslation";
 
 const { Text } = Typography;
 
@@ -39,6 +43,8 @@ export const PathAliasesManager: React.FC<PathAliasesManagerProps> = ({
   value = [],
   onChange,
 }) => {
+  const t = useTranslation();
+  const language = useLanguage();
   const savedAliases = useAppStore((s) => s.settings.common.pathAliases);
   const projects = useAppStore((s) => s.projects);
   const { showSuccess, showError } = useAppNotification();
@@ -91,11 +97,11 @@ export const PathAliasesManager: React.FC<PathAliasesManagerProps> = ({
     try {
       const count = await projectsApi.applyAlias(item.id);
       showSuccess("alias_apply", {
-        message: `${count} ${pluralize(count, ["проект переведён", "проекта переведены", "проектов переведено"])} на ${item.alias}`,
+        message: `${formatCount("aliasConverted", count, language)} ${t("aliasTo")} ${item.alias}`,
       });
     } catch (e) {
       showError("alias_apply", {
-        message: "Не удалось применить алиас",
+        message: t("aliasApplyError"),
         description: getIpcErrorMessage(e),
       });
     }
@@ -108,9 +114,7 @@ export const PathAliasesManager: React.FC<PathAliasesManagerProps> = ({
           size="small"
           style={{ textAlign: "center", background: "var(--chip-bg)" }}
         >
-          <Text type="secondary">
-            Нет добавленных алиасов. Нажмите «Добавить алиас»
-          </Text>
+          <Text type="secondary">{t("aliasEmpty")}</Text>
         </Card>
       )}
 
@@ -152,7 +156,7 @@ export const PathAliasesManager: React.FC<PathAliasesManagerProps> = ({
                   />
                 </div>
 
-                <Tooltip title="Сменить цвет">
+                <Tooltip title={t("aliasChangeColor")}>
                   <ColorPicker
                     value={item.color}
                     onChangeComplete={(color) =>
@@ -161,7 +165,7 @@ export const PathAliasesManager: React.FC<PathAliasesManagerProps> = ({
                   />
                 </Tooltip>
 
-                <Tooltip title="Удалить. Пути проектов с этим алиасом станут полными">
+                <Tooltip title={t("aliasRemoveHint")}>
                   <Button
                     type="text"
                     danger
@@ -191,13 +195,8 @@ export const PathAliasesManager: React.FC<PathAliasesManagerProps> = ({
                   style={{ fontSize: 12 }}
                 >
                   <Text type="secondary" style={{ fontSize: 12 }}>
-                    {absoluteCount}{" "}
-                    {pluralize(absoluteCount, [
-                      "проект лежит",
-                      "проекта лежат",
-                      "проектов лежат",
-                    ])}{" "}
-                    в этой папке, но указаны полным путём.
+                    {formatCount("aliasLocated", absoluteCount, language)}{" "}
+                    {t("aliasStoredFull")}
                   </Text>
                   {isSaved(item) ? (
                     <Button
@@ -205,11 +204,11 @@ export const PathAliasesManager: React.FC<PathAliasesManagerProps> = ({
                       icon={<ArrowLeftRight size={14} />}
                       onClick={() => void handleApply(item)}
                     >
-                      Перевести на {item.alias}
+                      {t("aliasApply")} {item.alias}
                     </Button>
                   ) : (
                     <Text type="warning" style={{ fontSize: 12 }}>
-                      Сохраните настройки, чтобы перевести их на алиас
+                      {t("aliasSaveFirst")}
                     </Text>
                   )}
                 </Flex>
@@ -220,7 +219,7 @@ export const PathAliasesManager: React.FC<PathAliasesManagerProps> = ({
       })}
 
       <Button type="dashed" onClick={handleAdd} icon={<Plus size={15} />} block>
-        Добавить алиас
+        {t("aliasAdd")}
       </Button>
     </Flex>
   );

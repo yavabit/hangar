@@ -15,6 +15,8 @@ export const useAppSync = (): void => {
   const setActivity = useAppStore((s) => s.setActivity);
   const setCheckedAt = useAppStore((s) => s.setCheckedAt);
   const setUpdate = useAppStore((s) => s.setUpdate);
+  const setSettings = useAppStore((s) => s.setSettings);
+  const setSystemLocale = useAppStore((s) => s.setSystemLocale);
 
   useEffect(() => {
     void load();
@@ -22,6 +24,8 @@ export const useAppSync = (): void => {
 
   useEffect(() => {
     const unsubscribers = [
+      window.api.settings.onChanged(setSettings),
+      window.api.app.onSystemLanguage(setSystemLocale),
       window.api.projects.onChanged(setProjects),
       window.api.folders.onChanged(setFolders),
       window.api.projects.onHealth(setHealth),
@@ -40,6 +44,8 @@ export const useAppSync = (): void => {
     setActivity,
     setCheckedAt,
     setUpdate,
+    setSettings,
+    setSystemLocale,
   ]);
 
   useEffect(() => {

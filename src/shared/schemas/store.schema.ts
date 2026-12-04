@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SUPPORTED_LANGUAGES } from "../utils/language";
 
 /**
  * Версия формата данных. До первого релиза не повышается и миграций нет:
@@ -133,6 +134,7 @@ export const ThemeModeSchema = z.enum(["system", "light", "dark"]);
 export const AppearanceSettingsSchema = z.object({
   theme: ThemeModeSchema,
   alwaysOnTop: z.boolean(),
+  language: z.enum(["system", ...SUPPORTED_LANGUAGES]),
 });
 
 export const StartupSettingsSchema = z.object({
@@ -204,6 +206,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   appearance: {
     theme: "system",
     alwaysOnTop: false,
+    language: "system",
   },
   startup: {
     openAtLogin: false,

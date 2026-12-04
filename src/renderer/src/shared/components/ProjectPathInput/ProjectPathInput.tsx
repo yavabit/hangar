@@ -10,6 +10,7 @@ import {
 import { usePathAliases } from "@renderer/shared/hooks/usePathAliases";
 import { api } from "@renderer/shared/api";
 import type { PathInfo } from "@common/api/api.types";
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 
 const FULL_PATH = "__full__";
 const CHECK_DELAY_MS = 300;
@@ -30,6 +31,7 @@ export const ProjectPathInput: FC<ProjectPathInputProps> = ({
   onChange,
   onInfo,
 }) => {
+  const t = useTranslation();
   const { aliases, resolvePath } = usePathAliases();
   const [info, setInfo] = useState<PathInfo | null>(null);
 
@@ -114,7 +116,7 @@ export const ProjectPathInput: FC<ProjectPathInputProps> = ({
             style={{ width: 150 }}
             popupMatchSelectWidth={false}
             options={[
-              { value: FULL_PATH, label: "Полный путь" },
+              { value: FULL_PATH, label: t("fullPath") },
               ...usableAliases.map((alias) => ({
                 value: alias.alias,
                 label: (
@@ -134,7 +136,7 @@ export const ProjectPathInput: FC<ProjectPathInputProps> = ({
             ]}
             labelRender={({ value: selected }) =>
               selected === FULL_PATH ? (
-                "Полный путь"
+                t("fullPath")
               ) : (
                 <span style={{ fontWeight: 600 }}>{selected}</span>
               )
@@ -144,7 +146,7 @@ export const ProjectPathInput: FC<ProjectPathInputProps> = ({
         <Input
           value={text}
           onChange={(e) => handleTextChange(e.target.value)}
-          placeholder={parsed ? "папка/внутри/алиаса" : "C:\\Projects\\my-app"}
+          placeholder={parsed ? t("aliasPathHint") : "C:\\Projects\\my-app"}
           prefix={
             parsed ? (
               <Typography.Text type="secondary">/</Typography.Text>
@@ -153,7 +155,7 @@ export const ProjectPathInput: FC<ProjectPathInputProps> = ({
           style={{ fontFamily: "monospace" }}
         />
         <Button icon={<FolderOpen size={15} />} onClick={handleBrowse}>
-          Обзор
+          {t("browse")}
         </Button>
       </Space.Compact>
 
@@ -179,7 +181,7 @@ export const ProjectPathInput: FC<ProjectPathInputProps> = ({
                 size={13}
                 style={{ marginRight: 6, verticalAlign: -2 }}
               />
-              Папка не найдена:{" "}
+              {t("folderMissing")}:{" "}
               <span style={{ fontFamily: "monospace", wordBreak: "break-all" }}>
                 {info.resolvedPath}
               </span>
@@ -191,13 +193,13 @@ export const ProjectPathInput: FC<ProjectPathInputProps> = ({
       {suggestion && (
         <div style={{ marginTop: 4, fontSize: 12 }}>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            Путь внутри алиаса:{" "}
+            {t("aliasPath")}:{" "}
           </Typography.Text>
           <Typography.Link
             style={{ fontSize: 12 }}
             onClick={() => onChange?.(suggestion)}
           >
-            использовать {suggestion}
+            {t("useAlias")} {suggestion}
           </Typography.Link>
         </div>
       )}

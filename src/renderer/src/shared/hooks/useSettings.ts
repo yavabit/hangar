@@ -1,3 +1,4 @@
+import { useTranslation } from "./useTranslation";
 import { useAppStore } from "@renderer/store/app.store";
 import { useAppNotification } from "./useAppNotification";
 import { settingsApi } from "../api/settings.api";
@@ -19,6 +20,7 @@ type SettingsType = {
 };
 
 export const useSettings = (): SettingsType => {
+  const t = useTranslation();
   const settings = useAppStore((s) => s.settings);
   const setSettings = useAppStore((s) => s.setSettings);
 
@@ -34,13 +36,13 @@ export const useSettings = (): SettingsType => {
 
       if (!options.silent) {
         showSuccess("settings_save", {
-          message: "Настройки сохранены",
+          message: t("notifySettingsSaved"),
         });
       }
 
       if (result.warnings.length) {
         showInfo("settings_warnings", {
-          message: "Обратите внимание",
+          message: t("notifyAttention"),
           description: result.warnings.join("\n"),
           duration: 8,
         });
@@ -49,7 +51,7 @@ export const useSettings = (): SettingsType => {
       return true;
     } catch (e) {
       showError("settings_save", {
-        message: "Ошибка сохранения",
+        message: t("notifySaveError"),
         description: getIpcErrorMessage(e),
       });
 

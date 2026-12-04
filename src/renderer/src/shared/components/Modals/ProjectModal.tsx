@@ -1,3 +1,4 @@
+import { useTranslation } from "@renderer/shared/hooks/useTranslation";
 import { FC, useCallback, useEffect, useRef, useState } from "react";
 import { Form, Input, Modal, Space, Switch, Typography } from "antd";
 import { Tooltip } from "@renderer/shared/components/UI/Tooltip/Tooltip";
@@ -43,6 +44,7 @@ export const ProjectModal: FC<ProjectModalProps> = ({
   project,
   defaults,
 }) => {
+  const t = useTranslation();
   const { addProject, updateProject } = useProjects();
   const { resolvePath } = usePathAliases();
   const folders = useAppStore((s) => s.folders);
@@ -153,13 +155,13 @@ export const ProjectModal: FC<ProjectModalProps> = ({
 
   return (
     <Modal
-      title={isEdit ? "Редактирование проекта" : "Новый проект"}
+      title={isEdit ? t("pmEdit") : t("newProject")}
       open={isOpen}
       onOk={handleOk}
       onCancel={onClose}
-      okText={isEdit ? "Сохранить" : "Добавить"}
+      okText={isEdit ? t("save") : t("add")}
       okButtonProps={{ disabled: pathMissing }}
-      cancelText="Отмена"
+      cancelText={t("cancel")}
       confirmLoading={saving}
       width={600}
       destroyOnHidden
@@ -178,58 +180,51 @@ export const ProjectModal: FC<ProjectModalProps> = ({
         onKeyDown={submitOnEnter(() => void handleOk())}
       >
         <Form.Item
-          label="Путь"
+          label={t("pmPath")}
           name="path"
-          tooltip="Выберите алиас из настроек и допишите путь внутри него — тогда при смене пути алиаса проект «переедет» вместе с ним"
+          tooltip={t("pmPathHelp")}
           rules={[
             {
               required: true,
               whitespace: true,
-              message: "Укажите папку проекта",
+              message: t("pmPathRequired"),
             },
           ]}
         >
           <ProjectPathInput onInfo={handlePathInfo} />
         </Form.Item>
         <Form.Item
-          label="Название проекта"
+          label={t("pmName")}
           name="name"
           rules={[
             {
               required: true,
               whitespace: true,
-              message: "Введите название проекта",
+              message: t("pmNameRequired"),
             },
           ]}
         >
-          <Input placeholder="Подставится из имени папки" />
+          <Input placeholder={t("pmNameHint")} />
         </Form.Item>
         <Form.Item
-          label="Описание"
+          label={t("description")}
           name="description"
-          tooltip="Видно на карточке, по нему работает поиск: например, «бэкенд магазина, оплата и доставка»"
+          tooltip={t("pmDescriptionHelp")}
         >
           <Input.TextArea
-            placeholder="Необязательно: что это за проект"
+            placeholder={t("pmDescriptionHint")}
             autoSize={{ minRows: 1, maxRows: 4 }}
             maxLength={300}
             allowClear
           />
         </Form.Item>
-        <Form.Item label="Папка" name="folderId">
+        <Form.Item label={t("folder")} name="folderId">
           <FolderSelect />
         </Form.Item>
-        <Form.Item
-          label="Git репозиторий"
-          name="gitUrl"
-          tooltip="Определяется автоматически из .git/config, если он есть в папке проекта"
-        >
+        <Form.Item label={t("pmGit")} name="gitUrl" tooltip={t("pmGitHelp")}>
           <Input placeholder="https://github.com/user/repo.git" allowClear />
         </Form.Item>
-        <Form.Item
-          label="Таск-трекер"
-          tooltip="Необязательно. Допишите номер задачи или путь к доске — ссылка появится на карточке проекта. Адрес трекера берётся у папки проекта или из настроек"
-        >
+        <Form.Item label={t("sfTracker")} tooltip={t("pmTrackerHelp")}>
           {taskTrackerUrl ? (
             <Space.Compact block>
               <Space.Addon className="project-modal__tracker-base">
@@ -249,8 +244,7 @@ export const ProjectModal: FC<ProjectModalProps> = ({
             </Space.Compact>
           ) : (
             <Typography.Text type="secondary">
-              Укажите адрес таск-трекера в настройках или у папки, чтобы
-              привязывать задачи к проектам
+              {t("pmTrackerMissing")}
             </Typography.Text>
           )}
         </Form.Item>
@@ -261,7 +255,7 @@ export const ProjectModal: FC<ProjectModalProps> = ({
             <Form.Item name="isFavorite" valuePropName="checked" noStyle>
               <Switch />
             </Form.Item>
-            <span>В избранном</span>
+            <span>{t("pmFavorite")}</span>
           </span>
         </Form.Item>
       </Form>
