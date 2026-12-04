@@ -38,7 +38,7 @@
   }
   &__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
     gap: 14px;
   }
   &__card {
@@ -189,6 +189,8 @@
   &__card p {
     margin: 0;
     color: var(--text-muted);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
@@ -235,6 +237,285 @@
   }
 }
 
+.script-chains {
+  margin: 16px 0;
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: auto;
+    flex-wrap: nowrap;
+  }
+  &__status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  &__status > span {
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  &__status--running {
+    color: var(--success);
+  }
+  &__status--success {
+    color: var(--accent);
+  }
+  &__status--running > span {
+    animation: script-pulse 2s ease-in-out infinite;
+  }
+  &__status--error {
+    color: var(--danger);
+  }
+  &__status--stopped {
+    color: var(--text-muted);
+  }
+  &__last-run {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &__status--running > span {
+      animation: none;
+    }
+  }
+  &__heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  &__heading .ant-input-search {
+    flex: 1 1 240px;
+    min-width: 0;
+  }
+  &__heading > .ant-btn {
+    flex-shrink: 0;
+  }
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 14px;
+    margin-top: 16px;
+  }
+  &__card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border-radius: var(--radius-xl);
+    overflow-wrap: anywhere;
+    background:
+      linear-gradient(
+        145deg,
+        color-mix(in srgb, var(--accent) 5%, transparent),
+        transparent 55%
+      ),
+      var(--glass-bg);
+  }
+  &__card-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  &__card-heading > div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  &__card-heading small {
+    color: var(--text-muted);
+  }
+  &__card-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  &__description {
+    margin: 0;
+    color: var(--text-muted);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+  &__steps {
+    list-style: none;
+    margin: 0;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border: 1px solid var(--divider);
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--text) 3%, transparent);
+  }
+  &__steps li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  &__script-link {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  &__script-link:hover,
+  &__script-link:focus-visible {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+  &__step-number {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    color: var(--accent);
+    background: var(--accent-soft);
+    font-size: 11px;
+  }
+  &__card .ant-space {
+    margin-top: auto;
+  }
+  &__card .ant-space-item {
+    margin-top: 4px;
+  }
+  &__editor {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  &__columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    min-width: 0;
+  }
+  &__library,
+  &__sequence {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  &__library small,
+  &__sequence small {
+    color: var(--text-muted);
+  }
+  &__library-list {
+    max-height: 300px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  &__library-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 9px;
+    border: 1px solid var(--divider);
+    border-radius: 8px;
+    background: var(--glass-bg);
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+  }
+  &__library-item:hover,
+  &__library-item:focus-visible {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  &__library-item span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  &__library-item svg {
+    flex-shrink: 0;
+  }
+  &__sequence {
+    max-height: 370px;
+    overflow-y: auto;
+  }
+  &__placeholder {
+    padding: 16px;
+    border: 1px dashed var(--divider);
+    border-radius: 8px;
+    color: var(--text-muted);
+  }
+  &__step--dragging {
+    opacity: 0.4;
+  }
+  @media (max-width: 650px) {
+    &__columns {
+      grid-template-columns: 1fr;
+    }
+  }
+  &__step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px;
+    border: 1px solid var(--divider);
+    border-radius: 8px;
+    cursor: grab;
+  }
+  &__step--over {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  &__step-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  &__close-after {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  &__step > .ant-btn {
+    flex: 0 0 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  &__output {
+    max-height: 240px;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
 .script-catalog {
   &__filters {
     display: flex;
@@ -263,6 +544,11 @@
     border: 1px solid var(--divider);
     border-radius: 10px;
     cursor: pointer;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  &__item span {
+    white-space: pre-wrap;
   }
   &__item:hover,
   &__item:focus-visible {
@@ -282,6 +568,26 @@
     color: var(--text);
     background: var(--glass-bg);
     font: 13px/1.6 var(--font-mono);
+  }
+}
+
+.catalog-proposal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  &__code {
+    max-height: 240px;
+    overflow: auto;
+    padding: 12px;
+    border: 1px solid var(--divider);
+    border-radius: 8px;
+    white-space: pre;
+    background: var(--glass-bg);
   }
 }
 

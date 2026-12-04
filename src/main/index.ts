@@ -16,6 +16,7 @@ import { registerGitIpc } from "./ipc/git.ipc";
 import { registerDevIpc } from "./ipc/dev.ipc";
 import { registerUpdateIpc } from "./ipc/update.ipc";
 import { registerScriptsIpc } from "./ipc/scripts.ipc";
+import { acknowledgeFocusedChains, registerChainsIpc } from "./ipc/chains.ipc";
 import { finishPendingDeletions } from "./services/undo.service";
 import { store, validateStore } from "./storage/store";
 import { SettingsStorage } from "./storage/settings.storage";
@@ -65,6 +66,7 @@ if (!app.requestSingleInstanceLock()) {
     registerDevIpc();
     registerUpdateIpc();
     registerScriptsIpc();
+    registerChainsIpc();
 
     app.on("browser-window-created", (_, window) => {
       optimizer.watchWindowShortcuts(window);
@@ -132,6 +134,7 @@ if (!app.requestSingleInstanceLock()) {
       () => void StatusService.refresh("force"),
     );
     mainWindow.on("focus", () => {
+      acknowledgeFocusedChains();
       void StatusService.onWindowFocus();
       void ActivityService.refresh();
     });

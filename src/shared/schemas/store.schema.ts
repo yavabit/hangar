@@ -48,6 +48,16 @@ export const ScriptSchema = z.object({
 
 export type Script = z.infer<typeof ScriptSchema>;
 
+export const ScriptChainSchema = z.object({
+  id: z.uuid(),
+  name: z.string().trim().min(1).max(120),
+  description: z.string().max(2000).optional(),
+  lastRunAt: z.string().optional(),
+  scriptIds: z.array(z.uuid()).min(1).max(100),
+  closeAfterRun: z.array(z.boolean()).max(100).optional(),
+});
+export type ScriptChain = z.infer<typeof ScriptChainSchema>;
+
 export const ProjectSchema = z.object({
   id: z.uuid(),
   name: z.string(),
@@ -160,6 +170,7 @@ export const StoreSchema = z.object({
   projects: z.array(ProjectSchema),
   folders: z.array(FolderSchema),
   scripts: z.array(ScriptSchema).optional(),
+  scriptChains: z.array(ScriptChainSchema).optional(),
 });
 
 export type Project = z.infer<typeof ProjectSchema>;

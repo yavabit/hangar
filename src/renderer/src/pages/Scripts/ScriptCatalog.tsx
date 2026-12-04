@@ -152,7 +152,11 @@ export const ScriptCatalog: FC<Props> = ({
       ) : selected ? (
         <>
           <Typography.Title level={4}>{selected.name}</Typography.Title>
-          <Typography.Paragraph>{selected.description}</Typography.Paragraph>
+          <Typography.Paragraph
+            style={{ overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}
+          >
+            {selected.description}
+          </Typography.Paragraph>
           <Alert
             type="info"
             showIcon

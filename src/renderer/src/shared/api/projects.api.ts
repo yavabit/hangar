@@ -29,6 +29,7 @@ export const projectsApi: ProjectsApi = {
   inspectPath: (projectPath) => window.api.projects.inspectPath(projectPath),
 
   scan: (rootPath, depth) => window.api.projects.scan(rootPath, depth),
+  suggestions: (query) => window.api.projects.suggestions(query),
 
   applyAlias: (aliasId) => window.api.projects.applyAlias(aliasId),
 

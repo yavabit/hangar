@@ -14,6 +14,16 @@ const subscribe = <T>(
 };
 
 const api: ElectronApi = {
+  chains: {
+    list: () => ipcRenderer.invoke("chains:list"),
+    save: (chain) => ipcRenderer.invoke("chains:save", chain),
+    remove: (id) => ipcRenderer.invoke("chains:remove", id),
+    run: (id) => ipcRenderer.invoke("chains:run", id),
+    stop: (id) => ipcRenderer.invoke("chains:stop", id),
+    acknowledge: (id) => ipcRenderer.invoke("chains:acknowledge", id),
+    status: () => ipcRenderer.invoke("chains:status"),
+    onStatus: (callback) => subscribe("chains:status", callback),
+  },
   scripts: {
     catalog: () => ipcRenderer.invoke("scripts:catalog"),
     catalogContent: (id) => ipcRenderer.invoke("scripts:catalogContent", id),
@@ -34,6 +44,8 @@ const api: ElectronApi = {
     run: (id) => ipcRenderer.invoke("scripts:run", id),
     openFolder: (id) => ipcRenderer.invoke("scripts:openFolder", id),
     copyContent: (id) => ipcRenderer.invoke("scripts:copyContent", id),
+    prepareCatalog: (id, revision, metadata) =>
+      ipcRenderer.invoke("scripts:prepareCatalog", id, revision, metadata),
     onChanged: (callback) => subscribe("scripts:changed", callback),
     onRunning: (callback) => subscribe("scripts:running", callback),
   },
@@ -59,6 +71,7 @@ const api: ElectronApi = {
       ipcRenderer.invoke("projects:inspectPath", projectPath),
     scan: (rootPath, depth) =>
       ipcRenderer.invoke("projects:scan", rootPath, depth),
+    suggestions: (query) => ipcRenderer.invoke("projects:suggestions", query),
     applyAlias: (aliasId) => ipcRenderer.invoke("projects:applyAlias", aliasId),
     refreshStatus: (force) =>
       ipcRenderer.invoke("projects:refreshStatus", force),

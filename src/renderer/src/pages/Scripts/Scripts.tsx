@@ -6,6 +6,7 @@ import {
   Input,
   Modal,
   Select,
+  Segmented,
   Space,
   Switch,
   Typography,
@@ -33,6 +34,8 @@ import { useAppNotification } from "@renderer/shared/hooks/useAppNotification";
 import { ScriptEditor } from "./ScriptEditor";
 import { ScriptParameters } from "./ScriptParameters";
 import { ScriptCatalog } from "./ScriptCatalog";
+import { ScriptChains } from "./ScriptChains";
+import { PrepareCatalogModal } from "./PrepareCatalogModal";
 import type { CatalogEntry } from "@common/schemas/scriptCatalog.schema";
 import { getScriptPlatforms } from "./scriptPlatforms";
 import "./Scripts.scss";
@@ -81,10 +84,12 @@ export const Scripts: FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState("");
+  const [section, setSection] = useState<"scripts" | "chains">("scripts");
   const [extension, setExtension] = useState("all");
   const [sort, setSort] = useState("recent");
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [catalogOpen, setCatalogOpen] = useState(false);
+  const [proposal, setProposal] = useState<Script | null>(null);
   const [catalogEntries, setCatalogEntries] = useState<CatalogEntry[]>([]);
   const [editorError, setEditorError] = useState<string | null>(null);
   const [form] = Form.useForm<ScriptForm>();
@@ -388,242 +393,278 @@ export const Scripts: FC = () => {
         title="Скрипты"
         description="Запуск отдельных файлов скриптов"
       />
-      <div className="scripts-page__toolbar">
-        <Input.Search
-          allowClear
-          placeholder="Поиск скриптов"
-          aria-label="Поиск скриптов"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        <Select
-          aria-label="Тип скрипта"
-          value={extension}
-          onChange={setExtension}
-          options={[
-            { value: "all", label: "Все типы" },
-            ...["bat", "cmd", "ps1", "sh"].map((value) => ({
-              value,
-              label: value.toUpperCase(),
-            })),
-          ]}
-        />
-        <Select
-          aria-label="Сортировка"
-          value={sort}
-          onChange={setSort}
-          options={[
-            { value: "recent", label: "Недавно запущенные" },
-            { value: "name", label: "По названию" },
-          ]}
+      <Segmented
+        aria-label="Раздел скриптов"
+        value={section}
+        onChange={(value) => setSection(value as "scripts" | "chains")}
+        options={[
+          { label: "Скрипты", value: "scripts" },
+          { label: "Цепочки", value: "chains" },
+        ]}
+      />
+      <div hidden={section !== "chains"}>
+        <ScriptChains
+          scripts={scripts}
+          onOpenScript={(script) => {
+            setQuery(script.name);
+            setExtension("all");
+            setSection("scripts");
+          }}
         />
       </div>
-      <div className="scripts-page__actions">
-        <Button
-          icon={<FileCode2 size={15} />}
-          onClick={() => void createScript()}
-        >
-          Создать скрипт
-        </Button>
-        <Button icon={<Store size={15} />} onClick={() => setCatalogOpen(true)}>
-          Каталог скриптов
-        </Button>
-        <Button
-          type="primary"
-          icon={<Plus size={15} />}
-          onClick={() => edit("new")}
-        >
-          Добавить скрипт
-        </Button>
-      </div>
-      {error && (
-        <Alert
-          type="error"
-          showIcon
-          title={error}
-          closable
-          onClose={() => setError(null)}
-        />
-      )}
-      {!scripts.length ? (
-        <div className="glass scripts-page__empty">
-          <EmptyState
-            title="Скриптов пока нет"
-            description="Добавьте существующий файл BAT, CMD, PowerShell или shell-скрипт."
+      <div hidden={section !== "scripts"}>
+        <div className="scripts-page__toolbar">
+          <Input.Search
+            allowClear
+            placeholder="Поиск скриптов"
+            aria-label="Поиск скриптов"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <Select
+            aria-label="Тип скрипта"
+            value={extension}
+            onChange={setExtension}
+            options={[
+              { value: "all", label: "Все типы" },
+              ...["bat", "cmd", "ps1", "sh"].map((value) => ({
+                value,
+                label: value.toUpperCase(),
+              })),
+            ]}
+          />
+          <Select
+            aria-label="Сортировка"
+            value={sort}
+            onChange={setSort}
+            options={[
+              { value: "recent", label: "Недавно запущенные" },
+              { value: "name", label: "По названию" },
+            ]}
           />
         </div>
-      ) : (
-        <div className="scripts-page__grid">
-          {filteredScripts.map((script) => (
-            <CardShell
-              className="scripts-page__card"
-              key={script.id}
-              actions={
-                <>
-                  <CardAction
-                    title="Запустить"
-                    icon={<Play size={15} />}
-                    variant="primary"
-                    onClick={() =>
-                      void act(() => window.api.scripts.run(script.id))
-                    }
-                  />
-                  <CardAction
-                    title="Копировать содержимое"
-                    icon={<Copy size={15} />}
-                    onClick={() =>
-                      void act(async () => {
-                        await window.api.scripts.copyContent(script.id);
-                        showSuccess("script_copied", {
-                          message: "Скрипт скопирован",
-                          duration: 2,
+        <div className="scripts-page__actions">
+          <Button
+            icon={<FileCode2 size={15} />}
+            onClick={() => void createScript()}
+          >
+            Создать скрипт
+          </Button>
+          <Button
+            icon={<Store size={15} />}
+            onClick={() => setCatalogOpen(true)}
+          >
+            Каталог скриптов
+          </Button>
+          <Button
+            type="primary"
+            icon={<Plus size={15} />}
+            onClick={() => edit("new")}
+          >
+            Добавить скрипт
+          </Button>
+        </div>
+        {error && (
+          <Alert
+            type="error"
+            showIcon
+            title={error}
+            closable
+            onClose={() => setError(null)}
+          />
+        )}
+        {!scripts.length ? (
+          <div className="glass scripts-page__empty">
+            <EmptyState
+              title="Скриптов пока нет"
+              description="Добавьте существующий файл BAT, CMD, PowerShell или shell-скрипт."
+            />
+          </div>
+        ) : (
+          <div className="scripts-page__grid">
+            {filteredScripts.map((script) => (
+              <CardShell
+                className="scripts-page__card"
+                key={script.id}
+                actions={
+                  <>
+                    <CardAction
+                      title="Запустить"
+                      icon={<Play size={15} />}
+                      variant="primary"
+                      onClick={() =>
+                        void act(() => window.api.scripts.run(script.id))
+                      }
+                    />
+                    <CardAction
+                      title="Копировать содержимое"
+                      icon={<Copy size={15} />}
+                      onClick={() =>
+                        void act(async () => {
+                          await window.api.scripts.copyContent(script.id);
+                          showSuccess("script_copied", {
+                            message: "Скрипт скопирован",
+                            duration: 2,
+                          });
+                        })
+                      }
+                    />
+                    {(!script.catalogId ||
+                      catalogStatus[script.id] === "modified" ||
+                      catalogStatus[script.id] === "unknown") && (
+                      <CardAction
+                        title="Предложить в каталог"
+                        icon={<Store size={15} />}
+                        onClick={() => setProposal(script)}
+                      />
+                    )}
+                    <CardAction
+                      title="Редактировать содержимое"
+                      icon={<FileCode2 size={15} />}
+                      onClick={() => void openEditor(script)}
+                    />
+                    <CardAction
+                      title="Редактировать свойства"
+                      icon={<Pencil size={15} />}
+                      onClick={() => edit(script)}
+                    />
+                    <CardAction
+                      title="Удалить"
+                      icon={<Trash2 size={15} />}
+                      variant="danger"
+                      onClick={() => {
+                        const confirmation = modal.confirm({
+                          title: `Удалить «${script.name}»?`,
+                          width: 520,
+                          content:
+                            "Удалить только запись или также переместить файл в корзину?",
+                          footer: (
+                            <div className="scripts-page__delete-actions">
+                              <Button onClick={() => confirmation.destroy()}>
+                                Отмена
+                              </Button>
+                              <Button
+                                danger
+                                onClick={() => {
+                                  confirmation.destroy();
+                                  void act(() => removeScript(script.id));
+                                }}
+                              >
+                                Только запись
+                              </Button>
+                              <Button
+                                danger
+                                type="primary"
+                                onClick={() => {
+                                  confirmation.destroy();
+                                  void act(() => removeScript(script.id, true));
+                                }}
+                              >
+                                Удалить запись и файл
+                              </Button>
+                            </div>
+                          ),
                         });
-                      })
-                    }
-                  />
-                  <CardAction
-                    title="Редактировать содержимое"
-                    icon={<FileCode2 size={15} />}
-                    onClick={() => void openEditor(script)}
-                  />
-                  <CardAction
-                    title="Редактировать свойства"
-                    icon={<Pencil size={15} />}
-                    onClick={() => edit(script)}
-                  />
-                  <CardAction
-                    title="Удалить"
-                    icon={<Trash2 size={15} />}
-                    variant="danger"
-                    onClick={() => {
-                      const confirmation = modal.confirm({
-                        title: `Удалить «${script.name}»?`,
-                        width: 520,
-                        content:
-                          "Удалить только запись или также переместить файл в корзину?",
-                        footer: (
-                          <div className="scripts-page__delete-actions">
-                            <Button onClick={() => confirmation.destroy()}>
-                              Отмена
-                            </Button>
-                            <Button
-                              danger
-                              onClick={() => {
-                                confirmation.destroy();
-                                void act(() => removeScript(script.id));
-                              }}
-                            >
-                              Только запись
-                            </Button>
-                            <Button
-                              danger
-                              type="primary"
-                              onClick={() => {
-                                confirmation.destroy();
-                                void act(() => removeScript(script.id, true));
-                              }}
-                            >
-                              Удалить запись и файл
-                            </Button>
-                          </div>
-                        ),
-                      });
-                    }}
-                  />
-                </>
-              }
-            >
-              <div className="scripts-page__title">
-                <span className="scripts-page__name" title={script.name}>
-                  {script.name}
-                </span>
-                {script.catalogId && (
-                  <Tooltip
-                    title={
-                      catalogStatusText[catalogStatus[script.id] ?? "checking"]
+                      }}
+                    />
+                  </>
+                }
+              >
+                <div className="scripts-page__title">
+                  <span className="scripts-page__name" title={script.name}>
+                    {script.name}
+                  </span>
+                  {script.catalogId && (
+                    <Tooltip
+                      title={
+                        catalogStatusText[
+                          catalogStatus[script.id] ?? "checking"
+                        ]
+                      }
+                    >
+                      <span
+                        className={`scripts-page__catalog-mark scripts-page__catalog-mark--${catalogStatus[script.id] ?? "checking"}`}
+                      >
+                        <Store size={14} aria-label="Из каталога" />
+                      </span>
+                    </Tooltip>
+                  )}
+                  {runningScripts.includes(script.id) && (
+                    <span className="scripts-page__running">
+                      <span /> Выполняется
+                    </span>
+                  )}
+                </div>
+                <div className="scripts-page__badges">
+                  <span className="scripts-page__type">
+                    {script.path.split(".").pop()?.toUpperCase() || "СКРИПТ"}
+                  </span>
+                  {catalogPlatforms(script)?.length ? (
+                    catalogPlatforms(script)?.map((value) => (
+                      <span
+                        key={value}
+                        className="scripts-page__type scripts-page__type--platform"
+                        title={
+                          script.platforms === undefined
+                            ? "По текущей записи каталога"
+                            : undefined
+                        }
+                      >
+                        {
+                          platformOptions.find(
+                            (option) => option.value === value,
+                          )?.label
+                        }
+                      </span>
+                    ))
+                  ) : (
+                    <span className="scripts-page__type scripts-page__type--platform">
+                      Система не указана
+                    </span>
+                  )}
+                </div>
+                {script.description && (
+                  <p title={script.description}>{script.description}</p>
+                )}
+                <div className="scripts-page__paths">
+                  <button
+                    type="button"
+                    className="scripts-page__path-row scripts-page__path-row--link"
+                    title={`Открыть папку файла: ${script.path}`}
+                    onClick={() =>
+                      void act(() => window.api.scripts.openFolder(script.id))
                     }
                   >
-                    <span
-                      className={`scripts-page__catalog-mark scripts-page__catalog-mark--${catalogStatus[script.id] ?? "checking"}`}
-                    >
-                      <Store size={14} aria-label="Из каталога" />
-                    </span>
-                  </Tooltip>
-                )}
-                {runningScripts.includes(script.id) && (
-                  <span className="scripts-page__running">
-                    <span /> Выполняется
-                  </span>
-                )}
-              </div>
-              <div className="scripts-page__badges">
-                <span className="scripts-page__type">
-                  {script.path.split(".").pop()?.toUpperCase() || "СКРИПТ"}
-                </span>
-                {catalogPlatforms(script)?.length ? (
-                  catalogPlatforms(script)?.map((value) => (
-                    <span
-                      key={value}
-                      className="scripts-page__type scripts-page__type--platform"
-                      title={
-                        script.platforms === undefined
-                          ? "По текущей записи каталога"
-                          : undefined
-                      }
-                    >
-                      {
-                        platformOptions.find((option) => option.value === value)
-                          ?.label
-                      }
-                    </span>
-                  ))
-                ) : (
-                  <span className="scripts-page__type scripts-page__type--platform">
-                    Система не указана
-                  </span>
-                )}
-              </div>
-              {script.description && (
-                <p title={script.description}>{script.description}</p>
-              )}
-              <div className="scripts-page__paths">
-                <button
-                  type="button"
-                  className="scripts-page__path-row scripts-page__path-row--link"
-                  title={`Открыть папку файла: ${script.path}`}
-                  onClick={() =>
-                    void act(() => window.api.scripts.openFolder(script.id))
-                  }
-                >
-                  <FileCode2 size={14} />
-                  <span>{script.path}</span>
-                </button>
-                <div
-                  className="scripts-page__path-row"
-                  title={`Рабочая папка: ${script.workingDirectory}`}
-                >
-                  <FolderOpen size={14} />
-                  <span>{script.workingDirectory}</span>
+                    <FileCode2 size={14} />
+                    <span>{script.path}</span>
+                  </button>
+                  <div
+                    className="scripts-page__path-row"
+                    title={`Рабочая папка: ${script.workingDirectory}`}
+                  >
+                    <FolderOpen size={14} />
+                    <span>{script.workingDirectory}</span>
+                  </div>
                 </div>
-              </div>
-              <Typography.Text
-                type="secondary"
-                className="scripts-page__last-run"
-              >
-                {script.lastRunAt
-                  ? `Запущен: ${new Date(script.lastRunAt).toLocaleString("ru-RU")}`
-                  : "Ещё не запускался"}
-              </Typography.Text>
-            </CardShell>
-          ))}
-        </div>
-      )}
-      {scripts.length > 0 && filteredScripts.length === 0 && (
-        <EmptyState
-          title="Ничего не найдено"
-          description="Попробуйте изменить поиск или фильтр."
-        />
-      )}
+                <Typography.Text
+                  type="secondary"
+                  className="scripts-page__last-run"
+                >
+                  {script.lastRunAt
+                    ? `Запущен: ${new Date(script.lastRunAt).toLocaleString("ru-RU")}`
+                    : "Ещё не запускался"}
+                </Typography.Text>
+              </CardShell>
+            ))}
+          </div>
+        )}
+        {scripts.length > 0 && filteredScripts.length === 0 && (
+          <EmptyState
+            title="Ничего не найдено"
+            description="Попробуйте изменить поиск или фильтр."
+          />
+        )}
+      </div>
       {catalogOpen && (
         <ScriptCatalog
           open={catalogOpen}
@@ -659,6 +700,12 @@ export const Scripts: FC = () => {
               })
               .catch((e: unknown) => setError(getIpcErrorMessage(e)));
           }}
+        />
+      )}
+      {proposal && (
+        <PrepareCatalogModal
+          script={proposal}
+          onClose={() => setProposal(null)}
         />
       )}
       <Modal
@@ -714,8 +761,9 @@ export const Scripts: FC = () => {
                   />
                 </Form.Item>
                 <Form.Item label="Описание">
-                  <Input
+                  <Input.TextArea
                     value={editor.script.description || ""}
+                    autoSize={{ minRows: 1, maxRows: 3 }}
                     onChange={(event) =>
                       setEditor({
                         ...editor,

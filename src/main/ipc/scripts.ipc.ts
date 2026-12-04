@@ -17,6 +17,7 @@ import {
 } from "../services/scriptCatalog.service";
 import { scriptContentFingerprint } from "../services/scriptFingerprint";
 import { registerUndo, snapshot } from "../services/undo.service";
+import { CatalogEntrySchema } from "../../shared/schemas/scriptCatalog.schema";
 
 const runningScripts = new Map<string, number>();
 const publishRunning = (): void =>
@@ -156,6 +157,51 @@ const readScript = async (
 };
 
 export function registerScriptsIpc(): void {
+  ipcMain.handle(
+    "scripts:prepareCatalog",
+    async (event, id: string, revision: string, metadata: unknown) => {
+      validateSender(event);
+      const script = findScript(id);
+      const source = await readScript(resolvePath(script.path));
+      if (source.revision !== revision)
+        throw new Error(
+          "Файл изменился после просмотра. Откройте подготовку заново и проверьте содержимое.",
+        );
+      const type = extname(script.path).slice(1).toLowerCase();
+      const data = Buffer.from(
+        source.content.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n"),
+        "utf8",
+      );
+      if (!data.length || data.length > maxScriptSize)
+        throw new Error("Файл пуст или превышает 1 МБ");
+      const candidate = metadata as Record<string, unknown>;
+      const rawId = typeof candidate?.id === "string" ? candidate.id : "";
+      const directory = type === "sh" ? "unix" : "windows";
+      const entry = CatalogEntrySchema.parse({
+        ...candidate,
+        type,
+        path: `scripts/${directory}/${rawId}.${type}`,
+        sha256: hash(data),
+      });
+      const choice = await dialog.showOpenDialog({
+        title: "Выберите папку для подготовки скрипта",
+        properties: ["openDirectory", "createDirectory"],
+      });
+      if (choice.canceled || !choice.filePaths[0]) return null;
+      const target = join(choice.filePaths[0], `hangar-catalog-${entry.id}`);
+      await fs.mkdir(target);
+      await fs.mkdir(join(target, "scripts", directory), { recursive: true });
+      await fs.writeFile(join(target, ...entry.path.split("/")), data, {
+        flag: "wx",
+      });
+      await fs.writeFile(
+        join(target, "entry.json"),
+        JSON.stringify(entry, null, 2) + "\n",
+        { flag: "wx" },
+      );
+      return target;
+    },
+  );
   ipcMain.handle("scripts:catalog", (event) => {
     validateSender(event);
     return loadScriptCatalog();

@@ -3,6 +3,7 @@ import type {
   Folder,
   Project,
   Script,
+  ScriptChain,
 } from "../schemas/store.schema";
 import type { StackId } from "../utils/stacks";
 
@@ -212,6 +213,16 @@ export type RuntimeInfo = {
 };
 
 export interface ElectronApi {
+  chains: {
+    list: () => Promise<ScriptChain[]>;
+    save: (chain: ScriptChain) => Promise<ScriptChain[]>;
+    remove: (id: string) => Promise<ScriptChain[]>;
+    run: (id: string) => Promise<void>;
+    stop: (id: string) => Promise<void>;
+    acknowledge: (id: string) => Promise<void>;
+    status: () => Promise<ChainStatus[]>;
+    onStatus: (callback: (status: ChainStatus[]) => void) => () => void;
+  };
   scripts: {
     catalog: () => Promise<
       import("../schemas/scriptCatalog.schema").CatalogEntry[]
@@ -244,6 +255,17 @@ export interface ElectronApi {
     run: (id: string) => Promise<void>;
     openFolder: (id: string) => Promise<void>;
     copyContent: (id: string) => Promise<void>;
+    prepareCatalog: (
+      id: string,
+      revision: string,
+      metadata: {
+        id: string;
+        name: string;
+        description: string;
+        category: string;
+        platforms: ("win32" | "linux" | "darwin")[];
+      },
+    ) => Promise<string | null>;
     onChanged: (callback: (scripts: Script[]) => void) => () => void;
   };
   settings: {
@@ -273,6 +295,7 @@ export interface ElectronApi {
     ) => Promise<void>;
     inspectPath: (projectPath: string) => Promise<PathInfo>;
     scan: (rootPath: string, depth: number) => Promise<ScanCandidate[]>;
+    suggestions: (query: string) => Promise<{ name: string; path: string }[]>;
     /** Переводит полные пути проектов внутри папки алиаса на сам алиас */
     applyAlias: (aliasId: string) => Promise<number>;
     /** Проверка папок, git и дат изменения. Без force git проверяется не чаще интервала из настроек */
@@ -349,3 +372,11 @@ export interface ElectronApi {
     copyText: (text: string) => Promise<void>;
   };
 }
+
+export type ChainStatus = {
+  id: string;
+  state: "running" | "success" | "error" | "stopped";
+  index: number;
+  message?: string;
+  seenAt?: number;
+};
