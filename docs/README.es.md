@@ -34,6 +34,7 @@ Las capturas muestran proyectos de demostración.
 - Abre proyectos en el IDE, el explorador o el terminal; consulta Git y cambia de rama.
 - Ejecuta comandos de proyectos y scripts independientes, incluidos ejemplos del catálogo compartido.
 - Configura el inicio automático, la bandeja, el tema claro u oscuro y la ventana siempre visible.
+- Elige ruso, inglés o el idioma del sistema en los ajustes.
 
 Hangar detecta las tecnologías del proyecto, admite temas claro, oscuro y del sistema y ofrece vistas de tarjetas o lista. La búsqueda puede filtrarse por favoritos.
 

@@ -34,6 +34,7 @@ The screenshots show demonstration projects.
 - Open projects in an IDE, file manager or terminal; inspect Git status and switch branches.
 - Run project commands and standalone scripts, including examples from the shared catalog.
 - Configure startup at login, the system tray, light or dark themes and an always-on-top window.
+- Choose Russian, English, or the system language in settings.
 
 Hangar detects project stacks, supports light, dark and system themes, and offers grid and list views. Search can be filtered to favorites.
 

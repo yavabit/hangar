@@ -34,6 +34,7 @@ Les captures présentent des projets de démonstration.
 - Ouvrez les projets dans l’IDE, le gestionnaire de fichiers ou le terminal ; consultez l’état Git et changez de branche.
 - Lancez des commandes de projet et des scripts autonomes, notamment depuis le catalogue partagé.
 - Configurez le démarrage automatique, la zone de notification, le thème clair ou sombre et la fenêtre au premier plan.
+- Choisissez le russe, l’anglais ou la langue du système dans les paramètres.
 
 Hangar détecte les technologies du projet, propose les thèmes clair, sombre et système ainsi que les vues en cartes ou en liste. La recherche peut être filtrée sur les favoris.
 

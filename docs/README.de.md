@@ -34,6 +34,7 @@ Die Screenshots zeigen Beispieldaten.
 - Projekte in IDE, Dateimanager oder Terminal öffnen, Git-Status prüfen und Branches wechseln.
 - Projektbefehle und eigenständige Skripte ausführen, auch Beispiele aus dem gemeinsamen Katalog.
 - Autostart, Infobereich, helles oder dunkles Design und ein Fenster im Vordergrund einstellen.
+- In den Einstellungen Russisch, Englisch oder die Systemsprache auswählen.
 
 Hangar erkennt Projekt-Stacks, unterstützt helles, dunkles und Systemdesign sowie Karten- und Listenansicht. Die Suche lässt sich auf Favoriten filtern.
 
