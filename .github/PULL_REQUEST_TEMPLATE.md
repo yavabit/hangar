@@ -1,11 +1,11 @@
-## Что изменилось
+## What changed
 
-<!-- Кратко опишите изменение и какую задачу оно решает. -->
+<!-- Briefly describe the change and the problem it solves. -->
 
-## Как проверено
+## How it was tested
 
-<!-- Укажите команды и ручные проверки, а также ОС, если это важно. -->
+<!-- List the commands and manual checks performed, and the OS when relevant. -->
 
-## Дополнительно
+## Additional context
 
-<!-- При необходимости: ссылка на issue, скриншоты или ограничения. Для скрипта каталога укажите поддерживаемые ОС и необходимые зависимости. -->
+<!-- Include related issues, screenshots or limitations. For catalog scripts, list supported operating systems and dependencies. -->

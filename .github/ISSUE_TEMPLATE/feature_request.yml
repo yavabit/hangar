@@ -1,22 +1,22 @@
-name: Идея или улучшение
-description: Предложите новую возможность или улучшение Hangar
-title: "[Идея]: "
+name: Feature request
+description: Suggest a new feature or improvement for Hangar
+title: "[Feature]: "
 body:
   - type: textarea
     id: need
     attributes:
-      label: Какую задачу вы хотите решить?
+      label: What problem would you like to solve?
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Предлагаемое решение
-      description: Опишите, как вы видите эту возможность.
+      label: Proposed solution
+      description: Describe how you envision this feature.
     validations:
       required: true
   - type: textarea
     id: extra
     attributes:
-      label: Дополнительная информация
-      description: Примеры, альтернативы или скриншоты.
+      label: Additional information
+      description: Examples, alternatives or screenshots.

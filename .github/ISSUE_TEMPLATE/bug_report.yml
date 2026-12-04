@@ -1,33 +1,33 @@
-name: Сообщение об ошибке
-description: Помогите разобраться с проблемой в Hangar
-title: "[Ошибка]: "
+name: Bug report
+description: Help us investigate a problem in Hangar
+title: "[Bug]: "
 body:
   - type: textarea
     id: problem
     attributes:
-      label: Что произошло?
-      description: Опишите ошибку и ожидаемое поведение.
+      label: What happened?
+      description: Describe the problem and what you expected to happen.
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Как воспроизвести?
+      label: Steps to reproduce
       placeholder: |
-        1. Открыть...
-        2. Нажать...
-        3. Увидеть...
+        1. Open...
+        2. Click...
+        3. Observe...
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: Версия Hangar и операционная система
-      placeholder: "Например, 1.0.0-alpha.2, Windows 11"
+      label: Hangar version and operating system
+      placeholder: "For example, 1.0.0-alpha.2, Windows 11"
     validations:
       required: true
   - type: textarea
     id: extra
     attributes:
-      label: Дополнительная информация
-      description: Добавьте текст ошибки или скриншоты. Удалите личные данные и токены перед публикацией.
+      label: Additional information
+      description: Include error messages or screenshots. Remove personal data and tokens before posting.
