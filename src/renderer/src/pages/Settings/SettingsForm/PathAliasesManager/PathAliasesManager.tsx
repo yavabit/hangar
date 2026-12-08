@@ -18,6 +18,7 @@ import { projectsApi } from "@renderer/shared/api/projects.api";
 import { getIpcErrorMessage } from "@renderer/shared/utils/ipcError";
 import { formatCount } from "@renderer/shared/i18n/counts";
 import { toAliasPath } from "@common/utils/pathAliases";
+import { FOLDER_COLORS } from "@renderer/shared/utils/folderColor";
 import {
   useLanguage,
   useTranslation,
@@ -90,8 +91,22 @@ export const PathAliasesManager: React.FC<PathAliasesManagerProps> = ({
 
   const handleAdd = (): void => {
     const id = crypto.randomUUID();
+    const used = new Set(value.map((item) => item.color.toLowerCase()));
+    const available = FOLDER_COLORS.map((item) => item.value).filter(
+      (color) => !used.has(color),
+    );
+    let color: string;
+    if (available.length) {
+      color = available[Math.floor(Math.random() * available.length)];
+    } else {
+      do {
+        color = `#${Math.floor(Math.random() * 0x1000000)
+          .toString(16)
+          .padStart(6, "0")}`;
+      } while (used.has(color));
+    }
     setAddedId(id);
-    onChange?.([...value, { alias: "@", path: "", color: "#1677ff", id }]);
+    onChange?.([...value, { alias: "@", path: "", color, id }]);
   };
 
   const handleRemove = (id: string): void => {
