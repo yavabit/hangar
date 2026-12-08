@@ -336,6 +336,17 @@ export const messages = {
     scNoHash: "Для этой записи отпечаток исходной версии не сохранился.",
     scFileRequired: "Укажите путь к файлу",
     scFilePath: "Путь к файлу",
+    scMoveHint:
+      "При изменении пути файл будет перемещён. Существующий файл не будет перезаписан.",
+    gitPull: "Подтянуть изменения (только fast-forward)",
+    gitPush: "Отправить коммиты",
+    gitSyncError: "Не удалось синхронизировать Git",
+    palScriptError: "Не удалось запустить скрипт",
+    palFindScript: "Поиск скриптов",
+    aliasFolderMissing:
+      "Папка алиаса не найдена. Выберите её новое расположение и сохраните настройки.",
+    aliasMissingShort: "Папка алиаса не найдена",
+    palRunScript: "запустить скрипт",
     nameRequired: "Введите название",
     scRelativePaths:
       "Относительные пути в скрипте отсчитываются от этой папки.",
@@ -962,6 +973,17 @@ export const messages = {
     scNoHash: "The source fingerprint is unavailable for this entry.",
     scFileRequired: "Enter a file path",
     scFilePath: "File path",
+    scMoveHint:
+      "Changing the path moves the file. Existing files will not be overwritten.",
+    gitPull: "Pull changes (fast-forward only)",
+    gitPush: "Push commits",
+    gitSyncError: "Git synchronization failed",
+    palScriptError: "Could not run script",
+    palFindScript: "Search scripts",
+    aliasFolderMissing:
+      "Alias folder not found. Choose its new location and save settings.",
+    aliasMissingShort: "Alias folder not found",
+    palRunScript: "run script",
     nameRequired: "Enter a name",
     scRelativePaths:
       "Relative paths in the script are resolved from this directory.",

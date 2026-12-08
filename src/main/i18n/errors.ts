@@ -21,6 +21,12 @@ const english: Record<string, string> = {
   "Алиас не найден. Сохраните настройки и попробуйте снова":
     "Alias not found. Save settings and try again",
   "Скрипт не найден": "Script not found",
+  "Файл по новому пути уже существует": "A file already exists at the new path",
+  "Синхронизация Git уже выполняется":
+    "Git synchronization is already in progress",
+  "Остановите скрипт перед перемещением": "Stop the script before moving it",
+  "Файл изменился во время перемещения; попробуйте снова":
+    "The file changed while it was being moved; try again",
   "Недопустимый путь или тип файла скрипта": "Invalid script path or file type",
   "Файл должен быть меньше 1 МБ": "The file must be smaller than 1 MB",
   "Редактор поддерживает только текстовые файлы в UTF-8":
