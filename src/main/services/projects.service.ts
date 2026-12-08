@@ -116,8 +116,12 @@ export class ProjectService {
   }
 
   /** Открывает проект в IDE из настроек и запоминает время открытия */
-  static async openProjectInIde(id: Project["id"]): Promise<Project> {
+  static async openProjectInIde(
+    id: Project["id"],
+    onLaunching?: () => void,
+  ): Promise<Project> {
     const { path } = await this.getExistingProjectPath(id);
+    onLaunching?.();
     await this.openInIde(path, SettingsStorage.get().common.defaultIDE);
     return ProjectsStorage.update(id, {
       lastOpenedAt: new Date().toISOString(),

@@ -113,6 +113,10 @@ class ProjectActivityService {
       timer.unref();
     }
   }
+  clearIdeOpened(id: string): void {
+    this.recentlyOpened.delete(id);
+    void this.refresh();
+  }
   start(isVisible: () => boolean): void {
     if (process.platform !== "win32" || this.timer) return;
     this.timer = setInterval(() => {

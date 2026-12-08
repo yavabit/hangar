@@ -96,15 +96,28 @@ export function registerProjectsIpc(): void {
     return registerUndo(before);
   });
 
-  ipcMain.handle("projects:openFolder", (_, id: Project["id"]) => {
-    return ProjectService.openProjectFolder(id);
+  ipcMain.handle("projects:openFolder", async (_, id: Project["id"]) => {
+    try {
+      return await ProjectService.openProjectFolder(id);
+    } finally {
+      void StatusService.refreshProject(id);
+    }
   });
 
   ipcMain.handle("projects:openInIde", async (_, id: Project["id"]) => {
-    const project = await ProjectService.openProjectInIde(id);
-    ActivityService.markIdeOpened(id);
-    void StatusService.refreshProject(id);
-    return project;
+    let launching = false;
+    try {
+      const project = await ProjectService.openProjectInIde(id, () => {
+        launching = true;
+        ActivityService.markIdeOpened(id);
+      });
+      void StatusService.refreshProject(id);
+      return project;
+    } catch (error) {
+      if (launching) ActivityService.clearIdeOpened(id);
+      void StatusService.refreshProject(id);
+      throw error;
+    }
   });
 
   ipcMain.handle("projects:openTerminal", (_, id: Project["id"]) => {
