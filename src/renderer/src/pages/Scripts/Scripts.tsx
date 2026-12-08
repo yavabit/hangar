@@ -1010,7 +1010,11 @@ export const Scripts: FC = () => {
               )}
             </Typography.Paragraph>
           )}
-          <Form.Item label={t("scFile")} required>
+          <Form.Item
+            label={t("scFile")}
+            required
+            extra={editing && editing !== "new" ? t("scMoveHint") : undefined}
+          >
             <Space.Compact block>
               <Form.Item
                 name="path"

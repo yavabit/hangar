@@ -1,6 +1,6 @@
 import { app, clipboard, dialog, shell } from "electron";
 import { trustedIpcMain as ipcMain } from "./trustedIpc";
-import { promises as fs } from "fs";
+import { constants, promises as fs } from "fs";
 import { createHash } from "crypto";
 import { dirname, extname, isAbsolute, join } from "path";
 import { ScriptSchema, type Script } from "../../shared/schemas/store.schema";
@@ -212,7 +212,7 @@ export function registerScriptsIpc(): void {
     return loadCatalogScript(id);
   });
   ipcMain.handle("scripts:getAll", (event) => {
-    validateSender(event);
+    validateSender(event, true);
     return getScripts();
   });
   ipcMain.handle("scripts:catalogStatus", async (event) => {
@@ -368,7 +368,7 @@ export function registerScriptsIpc(): void {
       ]);
     },
   );
-  ipcMain.handle("scripts:save", (event, input: unknown) => {
+  ipcMain.handle("scripts:save", async (event, input: unknown) => {
     validateSender(event);
     const script = ScriptSchema.parse(input);
     if (
@@ -381,16 +381,89 @@ export function registerScriptsIpc(): void {
     if (![".bat", ".cmd", ".ps1", ".sh"].includes(extension))
       throw new Error("Неподдерживаемый тип скрипта");
     const current = getScripts().find((item) => item.id === script.id);
-    return persist([
-      ...getScripts().filter((item) => item.id !== script.id),
-      {
-        ...script,
-        lastRunAt: current?.lastRunAt,
-        catalogId: current?.catalogId ?? script.catalogId,
-        catalogSourceSha256: current?.catalogSourceSha256,
-        catalogContentSha256: current?.catalogContentSha256,
-      },
-    ]);
+    const file = resolvePath(script.path);
+    const source = current && resolvePath(current.path);
+    const samePath = (a: string, b: string): boolean =>
+      process.platform === "win32"
+        ? a.toLowerCase() === b.toLowerCase()
+        : a === b;
+    let moved = false;
+    if (source && !samePath(source, file)) {
+      if (runningScripts.has(script.id))
+        throw new Error("Остановите скрипт перед перемещением");
+      if (
+        getScripts().some(
+          (item) =>
+            item.id !== script.id && samePath(resolvePath(item.path), file),
+        )
+      )
+        throw new Error("Этот файл используется другой записью скрипта");
+      if (
+        getScripts().some(
+          (item) =>
+            item.id !== script.id && samePath(resolvePath(item.path), source),
+        )
+      )
+        throw new Error("Этот файл используется другой записью скрипта");
+      const sourceStat = await fs
+        .stat(source)
+        .catch((error: NodeJS.ErrnoException) => {
+          if (error.code === "ENOENT" || error.code === "ENOTDIR") return null;
+          throw error;
+        });
+      if (!sourceStat) {
+        const destination = await fs.stat(file).catch(() => null);
+        if (!destination?.isFile()) throw new Error("Файл скрипта не найден");
+      } else {
+        if (!sourceStat.isFile()) throw new Error("Файл скрипта не найден");
+        try {
+          await fs.copyFile(source, file, constants.COPYFILE_EXCL);
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code === "EEXIST")
+            throw new Error("Файл по новому пути уже существует", {
+              cause: error,
+            });
+          throw error;
+        }
+        try {
+          const latest = await fs.stat(source);
+          if (
+            latest.ino !== sourceStat.ino ||
+            latest.size !== sourceStat.size ||
+            latest.mtimeMs !== sourceStat.mtimeMs
+          )
+            throw new Error(
+              "Файл изменился во время перемещения; попробуйте снова",
+            );
+          await fs.unlink(source);
+          moved = true;
+        } catch (error) {
+          await fs.unlink(file).catch(() => undefined);
+          throw error;
+        }
+      }
+    } else {
+      const stat = await fs.stat(file).catch(() => null);
+      if (!stat?.isFile()) throw new Error("Файл скрипта не найден");
+    }
+    try {
+      return persist([
+        ...getScripts().filter((item) => item.id !== script.id),
+        {
+          ...script,
+          lastRunAt: current?.lastRunAt,
+          catalogId: current?.catalogId ?? script.catalogId,
+          catalogSourceSha256: current?.catalogSourceSha256,
+          catalogContentSha256: current?.catalogContentSha256,
+        },
+      ]);
+    } catch (error) {
+      if (moved && source) {
+        await fs.copyFile(file, source, constants.COPYFILE_EXCL);
+        await fs.unlink(file);
+      }
+      throw error;
+    }
   });
   ipcMain.handle(
     "scripts:remove",
@@ -447,7 +520,7 @@ export function registerScriptsIpc(): void {
     clipboard.writeText(file.content);
   });
   ipcMain.handle("scripts:run", async (event, id: string) => {
-    validateSender(event);
+    validateSender(event, true);
     const script = findScript(id);
     const file = resolvePath(script.path);
     const cwd = resolvePath(script.workingDirectory);
