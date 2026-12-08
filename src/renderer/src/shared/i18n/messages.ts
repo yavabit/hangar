@@ -341,6 +341,8 @@ export const messages = {
     gitPull: "Подтянуть изменения (только fast-forward)",
     gitPush: "Отправить коммиты",
     gitSyncError: "Не удалось синхронизировать Git",
+    gitPullSuccess: "Изменения получены",
+    gitPushSuccess: "Коммиты отправлены",
     palScriptError: "Не удалось запустить скрипт",
     palFindScript: "Поиск скриптов",
     aliasFolderMissing:
@@ -978,6 +980,8 @@ export const messages = {
     gitPull: "Pull changes (fast-forward only)",
     gitPush: "Push commits",
     gitSyncError: "Git synchronization failed",
+    gitPullSuccess: "Changes pulled",
+    gitPushSuccess: "Commits pushed",
     palScriptError: "Could not run script",
     palFindScript: "Search scripts",
     aliasFolderMissing:

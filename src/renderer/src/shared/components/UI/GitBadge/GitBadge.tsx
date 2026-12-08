@@ -20,13 +20,16 @@ type GitBadgeProps = {
 export const GitBadge: FC<GitBadgeProps> = ({ git, projectId }) => {
   const language = useLanguage();
   const t = useTranslation();
-  const { showError } = useAppNotification();
+  const { showError, showSuccess } = useAppNotification();
   const [busy, setBusy] = useState<"pull" | "push" | null>(null);
   const sync = async (action: "pull" | "push"): Promise<void> => {
     if (!projectId || busy) return;
     setBusy(action);
     try {
       await window.api.git.sync(projectId, action);
+      showSuccess("git_sync", {
+        message: t(action === "pull" ? "gitPullSuccess" : "gitPushSuccess"),
+      });
     } catch (error) {
       showError("git_sync", {
         message: t("gitSyncError"),
