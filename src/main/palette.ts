@@ -4,6 +4,7 @@ import { getPreloadPath, hardenWebContents, loadRenderer } from "./window";
 /** С запасом по краям: тень окна поиска рисуется внутри страницы */
 const PALETTE_WIDTH = 760;
 const PALETTE_HEIGHT = 560;
+const BLUR_SETTLE_MS = 150;
 
 let palette: BrowserWindow | null = null;
 let visibilitySequence = 0;
@@ -44,7 +45,17 @@ export function createPaletteWindow(): BrowserWindow {
   });
 
   window.on("blur", () => {
-    if (window.isVisible()) hidePalette();
+    const sequence = visibilitySequence;
+    setTimeout(() => {
+      if (
+        !window.isDestroyed() &&
+        window.isVisible() &&
+        !window.isFocused() &&
+        sequence === visibilitySequence
+      ) {
+        hidePalette();
+      }
+    }, BLUR_SETTLE_MS);
   });
   window.on("hide", () => window.webContents.send("palette:hidden"));
   hardenWebContents(window);
