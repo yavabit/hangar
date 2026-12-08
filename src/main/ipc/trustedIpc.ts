@@ -13,6 +13,9 @@ const paletteChannels = new Set([
   "projects:suggestions",
   "git:branches",
   "git:switchBranch",
+  "git:sync",
+  "scripts:getAll",
+  "scripts:run",
 ]);
 
 export const trustedIpcMain: Pick<typeof ipcMain, "handle"> = {

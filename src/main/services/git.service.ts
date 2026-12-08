@@ -81,6 +81,18 @@ export class GitService {
     await this.run(projectPath, args, SWITCH_TIMEOUT_MS);
   }
 
+  static async sync(
+    projectPath: string,
+    action: "pull" | "push",
+  ): Promise<void> {
+    await this.run(
+      projectPath,
+      action === "pull" ? ["pull", "--ff-only"] : ["push"],
+      SWITCH_TIMEOUT_MS,
+      true,
+    );
+  }
+
   private static parseStatus(output: string): GitInfo {
     const info: GitInfo = {
       branch: null,
@@ -117,12 +129,26 @@ export class GitService {
     cwd: string,
     args: string[],
     timeout = GIT_TIMEOUT_MS,
+    nonInteractive = false,
   ): Promise<string> {
     return new Promise((resolve, reject) => {
       execFile(
         "git",
         ["-C", cwd, ...args],
-        { timeout, windowsHide: true, maxBuffer: 16 * 1024 * 1024 },
+        {
+          timeout,
+          windowsHide: true,
+          maxBuffer: 16 * 1024 * 1024,
+          ...(nonInteractive
+            ? {
+                env: {
+                  ...process.env,
+                  GIT_TERMINAL_PROMPT: "0",
+                  GIT_ASKPASS: "",
+                },
+              }
+            : {}),
+        },
         (error, stdout, stderr) => {
           if (error) {
             const message = stderr.trim() || error.message;

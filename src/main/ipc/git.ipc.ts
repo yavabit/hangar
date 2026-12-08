@@ -7,6 +7,8 @@ import { StatusService } from "../services/status.service";
 import type { Project } from "../../shared/schemas/store.schema";
 import { validateSender } from "./validateSender";
 
+const syncing = new Set<string>();
+
 const getRepositoryPath = async (id: Project["id"]): Promise<string> => {
   const project = ProjectsStorage.getById(id);
   if (!project) {
@@ -22,6 +24,20 @@ const getRepositoryPath = async (id: Project["id"]): Promise<string> => {
 };
 
 export function registerGitIpc(): void {
+  ipcMain.handle("git:sync", async (event, id: string, action: unknown) => {
+    validateSender(event, true);
+    if (action !== "pull" && action !== "push")
+      throw new Error("Некорректное действие Git");
+    if (syncing.has(id)) throw new Error("Синхронизация Git уже выполняется");
+    syncing.add(id);
+    try {
+      const path = await getRepositoryPath(id);
+      await GitService.sync(path, action);
+    } finally {
+      syncing.delete(id);
+      await StatusService.refreshProject(id);
+    }
+  });
   ipcMain.handle("git:branches", async (_, id: Project["id"]) => {
     return GitService.getBranches(await getRepositoryPath(id));
   });

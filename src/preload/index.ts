@@ -103,6 +103,8 @@ const api: ElectronApi = {
     onCheckedAt: (callback) => subscribe("projects:checkedAt", callback),
   },
   git: {
+    sync: (projectId, action) =>
+      ipcRenderer.invoke("git:sync", projectId, action),
     branches: (projectId) => ipcRenderer.invoke("git:branches", projectId),
     switchBranch: (projectId, branch) =>
       ipcRenderer.invoke("git:switchBranch", projectId, branch),

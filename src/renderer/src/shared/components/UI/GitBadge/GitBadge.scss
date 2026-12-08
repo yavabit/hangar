@@ -28,3 +28,30 @@
     background: var(--danger-soft);
   }
 }
+
+.git-badge__actions {
+  display: inline-flex;
+  gap: 4px;
+}
+.git-badge--button {
+  border: 0;
+  cursor: pointer;
+}
+.git-badge--button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.git-badge__spinner {
+  animation: git-badge-spin 1s linear infinite;
+}
+@keyframes git-badge-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .git-badge__spinner {
+    animation: none;
+  }
+}

@@ -309,6 +309,7 @@ export interface ElectronApi {
   };
 
   git: {
+    sync: (projectId: string, action: "pull" | "push") => Promise<void>;
     branches: (projectId: string) => Promise<GitBranches>;
     /** Переключает ветку. Ветка с сервера ("origin/x") создаётся локально с отслеживанием */
     switchBranch: (projectId: string, branch: string) => Promise<void>;
