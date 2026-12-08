@@ -83,7 +83,7 @@ export const Tooltip: FC<TooltipProps> = ({
   const handleFocus = useCallback(
     (event: React.FocusEvent) => {
       onFocus?.(event);
-      show();
+      if (event.currentTarget.matches(":focus-visible")) show();
     },
     [onFocus, show],
   );
@@ -99,7 +99,7 @@ export const Tooltip: FC<TooltipProps> = ({
   useEffect(() => hide, [hide]);
 
   useEffect(() => {
-    if (!open) {
+    if (!armed) {
       return;
     }
 
@@ -123,7 +123,7 @@ export const Tooltip: FC<TooltipProps> = ({
       root.removeEventListener("mouseleave", hide);
       window.removeEventListener("blur", hide);
     };
-  }, [open, hide]);
+  }, [armed, hide]);
 
   if (!props.title) {
     return children;

@@ -9,7 +9,7 @@
     box-shadow 0.22s ease;
 
   &:hover,
-  &:focus-within {
+  &:has(:focus-visible) {
     background: var(--glass-bg-hover);
     border-color: var(--accent-ring);
     transform: translateY(-2px);
@@ -51,12 +51,12 @@
   }
 
   &:hover &__actions .card-action,
-  &:focus-within &__actions .card-action {
+  &:has(:focus-visible) &__actions .card-action {
     color: var(--text-muted);
   }
 
   &:hover &__actions .card-action--primary,
-  &:focus-within &__actions .card-action--primary {
+  &:has(:focus-visible) &__actions .card-action--primary {
     color: var(--accent);
   }
 

@@ -388,12 +388,12 @@
   }
 
   &:hover &__actions .card-action,
-  &:focus-within &__actions .card-action {
+  &:has(:focus-visible) &__actions .card-action {
     color: var(--text-muted);
   }
 
   &:hover &__actions .card-action--primary,
-  &:focus-within &__actions .card-action--primary {
+  &:has(:focus-visible) &__actions .card-action--primary {
     color: var(--accent);
   }
 

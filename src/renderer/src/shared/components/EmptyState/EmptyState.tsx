@@ -25,7 +25,7 @@ const HangarIllustration: FC<{ size: number }> = ({ size }) => (
       strokeLinecap="round"
     />
     <path
-      d="M28 86 V50 A32 32 0 0 1 92 50 V86"
+      d="M60 18 A32 32 0 0 0 28 50 V81 M60 18 A32 32 0 0 1 92 50 V81"
       fill="none"
       stroke="var(--accent)"
       strokeWidth="5"
