@@ -9,6 +9,7 @@ import {
   Settings,
   SquareTerminal,
   Star,
+  TriangleAlert,
 } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useAppStore } from "@renderer/store/app.store";
@@ -22,8 +23,57 @@ import {
   useTranslation,
 } from "@renderer/shared/hooks/useTranslation";
 import { SidebarFolders } from "./SidebarFolders";
+import { projectsApi } from "@renderer/shared/api/projects.api";
 
 const NOW_TICK_MS = 30_000;
+const EMPTY_ALIASES: NonNullable<
+  ReturnType<typeof useAppStore.getState>["settings"]["common"]["pathAliases"]
+> = [];
+
+const MissingAliases: FC<{ collapsed: boolean }> = ({ collapsed }) => {
+  const t = useTranslation();
+  const aliases = useAppStore(
+    (s) => s.settings.common.pathAliases ?? EMPTY_ALIASES,
+  );
+  const [missing, setMissing] = useState<string[]>([]);
+  useEffect(() => {
+    let active = true;
+    const check = (): void => {
+      void Promise.all(
+        aliases.map(async (alias) => {
+          try {
+            return (await projectsApi.inspectPath(alias.path)).exists
+              ? null
+              : alias.alias;
+          } catch {
+            return alias.alias;
+          }
+        }),
+      ).then((result) => {
+        if (active)
+          setMissing(result.filter((item): item is string => item !== null));
+      });
+    };
+    check();
+    window.addEventListener("focus", check);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", check);
+    };
+  }, [aliases]);
+  if (!missing.length) return null;
+  const label = `${t("aliasMissingShort")}: ${missing.join(", ")}`;
+  return (
+    <Tooltip title={label} placement="right">
+      <NavLink to="/settings" className="sidebar__item" aria-label={label}>
+        <TriangleAlert size={16} color="var(--warning)" />
+        {!collapsed && (
+          <span className="sidebar__item-label">{t("aliasMissingShort")}</span>
+        )}
+      </NavLink>
+    </Tooltip>
+  );
+};
 
 type NavItemProps = {
   to: string;
@@ -168,6 +218,7 @@ export const Sidebar: FC = () => {
       </div>
 
       <div className="sidebar__footer">
+        <MissingAliases collapsed={collapsed} />
         {hasUpdate && (
           <Tooltip
             title={collapsed ? t("updateAvailable") : undefined}

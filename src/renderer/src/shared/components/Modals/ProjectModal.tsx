@@ -54,6 +54,7 @@ export const ProjectModal: FC<ProjectModalProps> = ({
 
   const [form] = Form.useForm<ProjectFormValues>();
   const selectedFolderId = Form.useWatch("folderId", form);
+  const selectedPath = Form.useWatch("path", form);
   const taskTrackerUrl = resolveTaskTrackerUrl(
     folders,
     selectedFolderId,
@@ -151,7 +152,9 @@ export const ProjectModal: FC<ProjectModalProps> = ({
     }
   };
 
-  const pathMissing = !isEdit && !pathInfo?.exists;
+  const pathChanged =
+    !isEdit || (selectedPath !== undefined && selectedPath !== project?.path);
+  const pathMissing = pathChanged && !pathInfo?.exists;
 
   return (
     <Modal

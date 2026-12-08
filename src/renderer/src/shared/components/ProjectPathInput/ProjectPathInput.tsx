@@ -66,7 +66,7 @@ export const ProjectPathInput: FC<ProjectPathInputProps> = ({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [value, onInfo]);
+  }, [value, onInfo, resolvePath]);
 
   const handleAliasChange = (next: string): void => {
     if (next === FULL_PATH) {
@@ -104,7 +104,8 @@ export const ProjectPathInput: FC<ProjectPathInputProps> = ({
     onChange?.(toAliasPath(folderPath, aliases) ?? folderPath);
   };
 
-  const showStatus = !!value.trim() && info;
+  const showStatus =
+    !!value.trim() && info && info.resolvedPath === resolvePath(value);
 
   return (
     <div>

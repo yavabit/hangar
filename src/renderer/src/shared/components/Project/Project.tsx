@@ -104,7 +104,7 @@ const ProjectCard: FC<ProjectViewProps> = ({
       </div>
 
       {missing ? (
-        <MissingNotice onFix={() => onEdit(item.id)} />
+        <MissingNotice project={item} onFix={() => onEdit(item.id)} />
       ) : (
         <div className="project-card__status">
           <GitLine project={item} health={health} />

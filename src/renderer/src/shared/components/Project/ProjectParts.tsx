@@ -19,6 +19,9 @@ import { folderColorStyle } from "@renderer/shared/utils/folderColor";
 import { useAppStore } from "@renderer/store/app.store";
 import { BranchSwitcher } from "@renderer/shared/components/BranchSwitcher/BranchSwitcher";
 import { GitBadge } from "@renderer/shared/components/UI/GitBadge/GitBadge";
+import { useProjects } from "@renderer/shared/hooks/useProjects";
+import { usePathAliases } from "@renderer/shared/hooks/usePathAliases";
+import { toAliasPath } from "@common/utils/pathAliases";
 import {
   useLanguage,
   useTranslation,
@@ -159,17 +162,39 @@ export const GitLine: FC<{ project: Project; health?: ProjectHealth }> = ({
         branch={health.git.branch}
         changes={health.git.changes}
       />
-      <GitBadge git={health.git} />
+      <GitBadge git={health.git} projectId={project.id} />
     </>
   );
 };
 
-export const MissingNotice: FC<{ onFix: () => void }> = ({ onFix }) => {
+export const MissingNotice: FC<{ project: Project; onFix: () => void }> = ({
+  project,
+  onFix,
+}) => {
   const t = useTranslation();
+  const { updateProject } = useProjects();
+  const { aliases } = usePathAliases();
+  const choose = async (): Promise<void> => {
+    const path = await window.api.fileSystem.selectFolder();
+    if (path)
+      await updateProject(project.id, {
+        path: toAliasPath(path, aliases) ?? path,
+      });
+  };
   return (
     <div className="missing-notice">
       <TriangleAlert size={14} strokeWidth={2} />
       <span>{t("folderMissing")}</span>
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          void choose().catch(() => undefined);
+        }}
+        onDoubleClick={stop}
+      >
+        {t("browse")}
+      </button>
       <button
         type="button"
         onClick={(e) => {

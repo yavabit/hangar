@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Button,
   Card,
@@ -24,6 +24,7 @@ import {
 } from "@renderer/shared/hooks/useTranslation";
 
 const { Text } = Typography;
+const EMPTY_ALIASES: PathAliasSchemaType[] = [];
 
 interface PathAliasesManagerProps {
   value?: PathAliasSchemaType[];
@@ -40,7 +41,7 @@ const cleanAliasName = (raw: string): string => {
 };
 
 export const PathAliasesManager: React.FC<PathAliasesManagerProps> = ({
-  value = [],
+  value = EMPTY_ALIASES,
   onChange,
 }) => {
   const t = useTranslation();
@@ -49,6 +50,34 @@ export const PathAliasesManager: React.FC<PathAliasesManagerProps> = ({
   const projects = useAppStore((s) => s.projects);
   const { showSuccess, showError } = useAppNotification();
   const [addedId, setAddedId] = useState<string | null>(null);
+  const [missingPaths, setMissingPaths] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    let active = true;
+    const check = (): void => {
+      void Promise.all(
+        value
+          .filter((item) => item.path.trim())
+          .map(async (item) => {
+            try {
+              const result = await projectsApi.inspectPath(item.path);
+              return [item.id, !result.exists] as const;
+            } catch {
+              return [item.id, true] as const;
+            }
+          }),
+      ).then((results) => {
+        if (active) setMissingPaths(Object.fromEntries(results));
+      });
+    };
+    const timer = window.setTimeout(check, 300);
+    window.addEventListener("focus", check);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", check);
+    };
+  }, [value]);
 
   const updateItem = (
     id: string,
@@ -185,6 +214,10 @@ export const PathAliasesManager: React.FC<PathAliasesManagerProps> = ({
                     {item.path}
                   </Text>
                 </div>
+              )}
+
+              {missingPaths[item.id] && (
+                <Text type="warning">{t("aliasFolderMissing")}</Text>
               )}
 
               {absoluteCount > 0 && (

@@ -12,6 +12,7 @@ import {
   Plus,
   GitBranch,
   Search,
+  TerminalSquare,
   Star,
   TriangleAlert,
 } from "lucide-react";
@@ -29,13 +30,14 @@ import { folderColorStyle } from "@renderer/shared/utils/folderColor";
 import { sortProjects } from "@renderer/shared/utils/projectFilters";
 import { getIpcErrorMessage } from "@renderer/shared/utils/ipcError";
 import type { GitBranches } from "@common/api/api.types";
-import type { Folder, Project } from "@schemas/store.schema";
+import type { Folder, Project, Script } from "@schemas/store.schema";
 
 import "./CommandPalette.scss";
 
 const MAX_RESULTS = 50;
 
 type PaletteItem =
+  | { type: "script"; key: string; script: Script; score: number }
   | { type: "project"; key: string; project: Project; score: number }
   | { type: "folder"; key: string; folder: Folder; score: number }
   | {
@@ -110,6 +112,8 @@ export const PaletteView: FC<PaletteViewProps> = ({
     items: { name: string; path: string }[];
   }>({ query: "", items: [] });
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [scriptsOnly, setScriptsOnly] = useState(false);
+  const [scripts, setScripts] = useState<Script[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [branchMode, setBranchMode] = useState<{
     project: Project;
@@ -120,7 +124,7 @@ export const PaletteView: FC<PaletteViewProps> = ({
 
   useEffect(() => {
     const q = query.trim();
-    if (q.length < 3 || favoritesOnly || branchMode) return;
+    if (q.length < 3 || favoritesOnly || branchMode || scriptsOnly) return;
     let active = true;
     const timer = window.setTimeout(() => {
       void window.api.projects
@@ -136,11 +140,31 @@ export const PaletteView: FC<PaletteViewProps> = ({
       active = false;
       window.clearTimeout(timer);
     };
-  }, [query, favoritesOnly, branchMode]);
+  }, [query, favoritesOnly, branchMode, scriptsOnly]);
+
+  useEffect(() => {
+    if (!scriptsOnly) return;
+    let active = true;
+    void window.api.scripts
+      .getAll()
+      .then((items) => {
+        if (active) setScripts(items);
+      })
+      .catch(() => {
+        if (active) setScripts([]);
+      });
+    const unsubscribe = window.api.scripts.onChanged(setScripts);
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [scriptsOnly]);
 
   useEffect(() => {
     const focus = (): void => {
-      inputRef.current?.focus({ preventScroll: true });
+      if (document.visibilityState === "visible" && document.hasFocus()) {
+        inputRef.current?.focus({ preventScroll: true });
+      }
     };
     focus();
     window.addEventListener("focus", focus);
@@ -155,6 +179,22 @@ export const PaletteView: FC<PaletteViewProps> = ({
 
   const items = useMemo((): PaletteItem[] => {
     const q = query.trim().toLowerCase();
+    if (scriptsOnly)
+      return scripts
+        .filter(
+          (script) =>
+            !q ||
+            [script.name, script.description, script.path].some((value) =>
+              value?.toLowerCase().includes(q),
+            ),
+        )
+        .slice(0, MAX_RESULTS)
+        .map((script) => ({
+          type: "script",
+          key: script.id,
+          script,
+          score: 0,
+        }));
     const visibleProjects = favoritesOnly
       ? projects.filter((project) => project.isFavorite)
       : projects;
@@ -247,6 +287,8 @@ export const PaletteView: FC<PaletteViewProps> = ({
     resolvePath,
     favoritesOnly,
     diskResults,
+    scriptsOnly,
+    scripts,
   ]);
 
   const branchItems = useMemo(() => {
@@ -341,6 +383,19 @@ export const PaletteView: FC<PaletteViewProps> = ({
     action: "ide" | "explorer" | "terminal" = "ide",
   ): Promise<void> => {
     if (!item) {
+      return;
+    }
+
+    if (item.type === "script") {
+      try {
+        await window.api.scripts.run(item.script.id);
+        onClose();
+      } catch (error) {
+        showError("palette_script", {
+          message: t("palScriptError"),
+          description: getIpcErrorMessage(error),
+        });
+      }
       return;
     }
 
@@ -462,7 +517,9 @@ export const PaletteView: FC<PaletteViewProps> = ({
               <GitBranch size={11} /> {projectHealth.git.branch ?? "detached"}
             </span>
           )}
-          {projectHealth?.git && <GitBadge git={projectHealth.git} />}
+          {projectHealth?.git && (
+            <GitBadge git={projectHealth.git} projectId={project.id} />
+          )}
           <span className="palette__time">
             {project.folderId && folderNames.get(project.folderId)}
             {project.lastOpenedAt &&
@@ -497,7 +554,13 @@ export const PaletteView: FC<PaletteViewProps> = ({
         <input
           ref={inputRef}
           value={query}
-          placeholder={branchMode ? t("palFindBranch") : t("palFindProject")}
+          placeholder={
+            branchMode
+              ? t("palFindBranch")
+              : scriptsOnly
+                ? t("palFindScript")
+                : t("palFindProject")
+          }
           aria-label={t("search")}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -505,7 +568,7 @@ export const PaletteView: FC<PaletteViewProps> = ({
           }}
           onKeyDown={handleKeyDown}
         />
-        {!branchMode && (
+        {!branchMode && !scriptsOnly && (
           <button
             type="button"
             className={`palette__favorites ${favoritesOnly ? "palette__favorites--active" : ""}`}
@@ -518,6 +581,21 @@ export const PaletteView: FC<PaletteViewProps> = ({
           >
             <Star size={15} fill={favoritesOnly ? "currentColor" : "none"} />{" "}
             {t("favorites")}
+          </button>
+        )}
+        {!branchMode && (
+          <button
+            type="button"
+            className={`palette__favorites ${scriptsOnly ? "palette__favorites--active" : ""}`}
+            aria-pressed={scriptsOnly}
+            onClick={() => {
+              setScriptsOnly((value) => !value);
+              setFavoritesOnly(false);
+              setActiveIndex(0);
+              inputRef.current?.focus();
+            }}
+          >
+            <TerminalSquare size={15} /> {t("scripts")}
           </button>
         )}
         <kbd>Esc</kbd>
@@ -578,7 +656,19 @@ export const PaletteView: FC<PaletteViewProps> = ({
                   )
                 }
               >
-                {item.type === "project" ? (
+                {item.type === "script" ? (
+                  <>
+                    <span className="palette__icon">
+                      <TerminalSquare size={15} />
+                    </span>
+                    <div className="palette__main">
+                      <div className="palette__title">{item.script.name}</div>
+                      <div className="palette__subtitle">
+                        {item.script.description || item.script.path}
+                      </div>
+                    </div>
+                  </>
+                ) : item.type === "project" ? (
                   renderProject(item.project)
                 ) : item.type === "folder" ? (
                   <>
@@ -650,6 +740,10 @@ export const PaletteView: FC<PaletteViewProps> = ({
               <kbd>Esc</kbd> {t("palBackAction")}
             </span>
           </>
+        ) : scriptsOnly ? (
+          <span>
+            <kbd>Enter</kbd> {t("palRunScript")}
+          </span>
         ) : (
           <>
             <span>

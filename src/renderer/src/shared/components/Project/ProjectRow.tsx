@@ -59,7 +59,7 @@ const ProjectRowView: FC<ProjectViewProps> = ({
       </div>
       <div className="project-row__status">
         {missing ? (
-          <MissingNotice onFix={() => onEdit(item.id)} />
+          <MissingNotice project={item} onFix={() => onEdit(item.id)} />
         ) : (
           <GitLine project={item} health={health} />
         )}
