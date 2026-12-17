@@ -1,7 +1,3 @@
-# Сборка установщиков для Windows, macOS и Linux по тегу версии.
-# npm version prerelease --preid alpha && git push --follow-tags → черновик релиза на GitHub с установщиками.
-# Пользователи получат обновление, когда черновик опубликуют. Версии с дефисом (1.0.0-alpha.1)
-# помечаются как pre-release: их видят только альфа-версии приложения, стабильные — нет
 name: Release
 
 on:
@@ -9,34 +5,10 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  draft:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Тег совпадает с версией в package.json
-        run: |
-          VERSION="v$(node -p "require('./package.json').version")"
-          if [ "$VERSION" != "$GITHUB_REF_NAME" ]; then
-            echo "Тег $GITHUB_REF_NAME не совпадает с версией $VERSION в package.json"
-            exit 1
-          fi
-
-      # Черновик создаётся заранее, чтобы три сборки не создали каждая свой
-      - name: Черновик релиза
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          PRERELEASE=""
-          if [[ "$GITHUB_REF_NAME" == *-* ]]; then PRERELEASE="--prerelease"; fi
-          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 ||
-            gh release create "$GITHUB_REF_NAME" --draft $PRERELEASE --title "Hangar ${GITHUB_REF_NAME#v}" --generate-notes
-
   build:
-    needs: draft
     strategy:
       fail-fast: false
       matrix:
@@ -56,14 +28,86 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Verify tag matches package version
+        shell: bash
+        run: |
+          VERSION="v$(node -p "require('./package.json').version")"
+          if [ "$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package version $VERSION"
+            exit 1
+          fi
+
       - run: npm ci
-
-      - name: Проверка каталога скриптов
-        run: node script-catalog/check.mjs
-
+      - run: node script-catalog/check.mjs
       - run: npm run build
 
-      - name: Установщики в черновик релиза
-        run: npx electron-builder --${{ matrix.target }} --publish always
+      - name: Build installers
+        run: npx electron-builder --${{ matrix.target }} --publish never
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.target }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*.zip
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.blockmap
+            dist/latest*.yml
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  draft:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Verify complete release
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          files=(
+            "hangar-${version}-setup.exe"
+            "hangar-${version}-setup.exe.blockmap"
+            "hangar-${version}-arm64.dmg"
+            "hangar-${version}-arm64.dmg.blockmap"
+            "hangar-${version}-arm64-mac.zip"
+            "hangar-${version}-arm64-mac.zip.blockmap"
+            "hangar-${version}-x64.dmg"
+            "hangar-${version}-x64.dmg.blockmap"
+            "hangar-${version}-x64-mac.zip"
+            "hangar-${version}-x64-mac.zip.blockmap"
+            "hangar-${version}.AppImage"
+            "hangar_${version}_amd64.deb"
+            "latest.yml"
+            "latest-mac.yml"
+            "latest-linux.yml"
+          )
+          for file in "${files[@]}"; do
+            if [ ! -s "release-assets/$file" ]; then
+              echo "Missing or empty release asset: $file"
+              exit 1
+            fi
+          done
+
+      - name: Create draft with installers
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          args=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then args+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" release-assets/* \
+            --verify-tag --draft "${args[@]}" \
+            --title "Hangar ${GITHUB_REF_NAME#v}" --generate-notes
