@@ -121,6 +121,21 @@ export const PaletteView: FC<PaletteViewProps> = ({
   } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const sessionRef = useRef(0);
+
+  useEffect(() => {
+    if (!standalone) return;
+    return window.api.app.onPaletteHidden(() => {
+      sessionRef.current++;
+      setQuery("");
+      setDiskResults({ query: "", items: [] });
+      setFavoritesOnly(false);
+      setScriptsOnly(false);
+      setActiveIndex(0);
+      setBranchMode(null);
+      if (listRef.current) listRef.current.scrollTop = 0;
+    });
+  }, [standalone]);
 
   useEffect(() => {
     const q = query.trim();
@@ -330,8 +345,10 @@ export const PaletteView: FC<PaletteViewProps> = ({
 
     resetQuery();
     setBranchMode({ project, branches: null });
+    const session = sessionRef.current;
     try {
       const result: GitBranches = await gitApi.branches(project.id);
+      if (session !== sessionRef.current) return;
       setBranchMode({
         project,
         branches: [
@@ -348,6 +365,7 @@ export const PaletteView: FC<PaletteViewProps> = ({
         ],
       });
     } catch (e) {
+      if (session !== sessionRef.current) return;
       setBranchMode(null);
       showError("palette_branches", {
         message: t("palBranchesError"),

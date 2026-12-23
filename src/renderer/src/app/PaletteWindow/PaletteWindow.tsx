@@ -1,4 +1,4 @@
-import { FC, useEffect, useState } from "react";
+import { FC } from "react";
 import { useAppStore } from "@renderer/store/app.store";
 import { PaletteView } from "@renderer/shared/components/CommandPalette/PaletteView";
 import { useAppSync } from "../useAppSync";
@@ -11,15 +11,8 @@ import "./PaletteWindow.scss";
  */
 export const PaletteWindow: FC = () => {
   const hydrated = useAppStore((s) => s.hydrated);
-  const [session, setSession] = useState(0);
 
   useAppSync();
-
-  useEffect(
-    () =>
-      window.api.app.onPaletteHidden(() => setSession((value) => value + 1)),
-    [],
-  );
 
   const hide = (): void => {
     void window.api.app.hidePalette();
@@ -37,7 +30,6 @@ export const PaletteWindow: FC = () => {
       <div className="palette-window__panel">
         {hydrated && (
           <PaletteView
-            key={session}
             standalone
             onNavigate={(route) => void window.api.app.openInMain(route)}
             onClose={hide}
