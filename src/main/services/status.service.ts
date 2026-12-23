@@ -8,6 +8,7 @@ import { detectStacks } from "./stack.service";
 
 const CONCURRENCY = 4;
 const MINUTE_MS = 60 * 1000;
+const FOCUS_GIT_INTERVAL_MS = 3000;
 
 type Listener = (health: ProjectsHealth) => void;
 type CheckedListener = (checkedAt: string) => void;
@@ -56,6 +57,10 @@ class StatusServiceImpl {
   private listeners = new Set<Listener>();
   private checkedListeners = new Set<CheckedListener>();
   private timer: NodeJS.Timeout | null = null;
+  private revisions = new Map<string, number>();
+  private lastFocusGitRefresh = 0;
+  private focusGitRefresh: Promise<void> | null = null;
+  private focusGitTimer: NodeJS.Timeout | undefined;
 
   getHealth(): ProjectsHealth {
     return this.health;
@@ -123,18 +128,88 @@ class StatusServiceImpl {
       return;
     }
 
-    this.health = { ...this.health, [id]: await this.check(project, true) };
-    this.emit();
+    const revision = this.bumpRevision(id);
+    const health = await this.check(project, true);
+    if (
+      this.revisions.get(id) === revision &&
+      ProjectsStorage.getById(id)?.path === project.path
+    ) {
+      this.health = { ...this.health, [id]: health };
+      this.emit();
+    }
+  }
+
+  refreshGitOnFocus(): Promise<void> {
+    if (this.focusGitRefresh) {
+      clearTimeout(this.focusGitTimer);
+      this.focusGitTimer = setTimeout(
+        () => void this.refreshGitOnFocus(),
+        FOCUS_GIT_INTERVAL_MS,
+      );
+      return this.focusGitRefresh;
+    }
+    const remaining =
+      FOCUS_GIT_INTERVAL_MS - (Date.now() - this.lastFocusGitRefresh);
+    if (remaining > 0) {
+      clearTimeout(this.focusGitTimer);
+      this.focusGitTimer = setTimeout(
+        () => void this.refreshGitOnFocus(),
+        remaining,
+      );
+      return Promise.resolve();
+    }
+    clearTimeout(this.focusGitTimer);
+    this.lastFocusGitRefresh = Date.now();
+    const projects = ProjectsStorage.getAll();
+    this.focusGitRefresh = mapLimit(projects, CONCURRENCY, async (project) => {
+      const revision = this.bumpRevision(project.id);
+      const path = ProjectService.resolvePath(project.path);
+      const exists = await ProjectService.isDirectory(path);
+      const git = exists ? await GitService.getInfo(path) : null;
+      if (
+        this.revisions.get(project.id) !== revision ||
+        ProjectsStorage.getById(project.id)?.path !== project.path
+      )
+        return;
+      const previous = this.health[project.id];
+      this.health = {
+        ...this.health,
+        [project.id]: {
+          exists,
+          git,
+          stacks: exists ? (previous?.stacks ?? []) : [],
+        },
+      };
+      this.emit();
+    }).finally(() => {
+      this.focusGitRefresh = null;
+    });
+    return this.focusGitRefresh;
+  }
+
+  private bumpRevision(id: string): number {
+    const revision = (this.revisions.get(id) ?? 0) + 1;
+    this.revisions.set(id, revision);
+    return revision;
   }
 
   private async run(deep: boolean): Promise<void> {
     const projects = ProjectsStorage.getAll();
+    const revisions = new Map(
+      projects.map((project) => [project.id, this.bumpRevision(project.id)]),
+    );
     const next: ProjectsHealth = {};
 
     await mapLimit(projects, CONCURRENCY, async (project) => {
       next[project.id] = await this.check(project, deep);
     });
 
+    for (const project of projects) {
+      if (this.revisions.get(project.id) !== revisions.get(project.id)) {
+        if (this.health[project.id]) next[project.id] = this.health[project.id];
+        else delete next[project.id];
+      }
+    }
     this.health = next;
     this.emit();
 

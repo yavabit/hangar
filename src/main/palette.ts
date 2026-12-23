@@ -1,13 +1,16 @@
 import { BrowserWindow, screen } from "electron";
 import { getPreloadPath, hardenWebContents, loadRenderer } from "./window";
+import { StatusService } from "./services/status.service";
 
 /** С запасом по краям: тень окна поиска рисуется внутри страницы */
 const PALETTE_WIDTH = 760;
 const PALETTE_HEIGHT = 560;
 const BLUR_SETTLE_MS = 150;
+const SHORTCUT_REPEAT_MS = 500;
 
 let palette: BrowserWindow | null = null;
 let visibilitySequence = 0;
+let lastShowRequest = 0;
 
 const getPalette = (): BrowserWindow | null =>
   palette && !palette.isDestroyed() ? palette : null;
@@ -67,6 +70,10 @@ export function createPaletteWindow(): BrowserWindow {
 
 /** Показывает окно поиска по центру экрана, на котором сейчас курсор */
 export function showPalette(): void {
+  const now = Date.now();
+  if (now - lastShowRequest < SHORTCUT_REPEAT_MS) return;
+  lastShowRequest = now;
+  void StatusService.refreshGitOnFocus();
   const window = getPalette() ?? createPaletteWindow();
   const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
   const { x, y, width, height } = display.workArea;
@@ -87,7 +94,7 @@ export function showPalette(): void {
     window.setBounds(bounds);
   }
   if (window.isVisible()) {
-    window.focus();
+    if (!window.isFocused()) window.focus();
     return;
   }
   const sequence = ++visibilitySequence;

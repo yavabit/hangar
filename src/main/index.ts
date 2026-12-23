@@ -155,6 +155,7 @@ if (!app.requestSingleInstanceLock()) {
     mainWindow.on("focus", () => {
       acknowledgeFocusedChains();
       void StatusService.onWindowFocus();
+      void StatusService.refreshGitOnFocus();
       void ActivityService.refresh();
     });
     StatusService.applySchedule(() => !!getMainWindow()?.isVisible());
